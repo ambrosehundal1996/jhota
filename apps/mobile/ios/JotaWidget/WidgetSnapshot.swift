@@ -21,6 +21,8 @@ struct WidgetSnapshot: Codable {
   let isOverride: Bool
   let week: [Day]
   let updatedAt: String
+  let showCalories: Bool?
+  let calories: Int?
 
   static let appGroup = "group.app.jota"
   static let key = "widgetSnapshot"
@@ -29,7 +31,7 @@ struct WidgetSnapshot: Codable {
     version: 1, date: WidgetSnapshot.localDate(Date()), total: 96, goalMin: 140, goalMax: 200,
     toGoal: 44, firstName: "Alex", reached: false, isOverride: false,
     week: (0..<7).map { Day(date: "", total: [150, 120, 160, 0, 145, 130, 96][$0], reached: [true, false, true, false, true, false, false][$0]) },
-    updatedAt: ""
+    updatedAt: "", showCalories: true, calories: 420
   )
 
   static func load() -> WidgetSnapshot? {
@@ -60,7 +62,8 @@ struct WidgetSnapshot: Codable {
     let shiftedWeek = Array((week + [Day(date: today, total: 0, reached: false)]).suffix(7))
     return WidgetSnapshot(
       version: version, date: today, total: 0, goalMin: goalMin, goalMax: goalMax,
-      toGoal: goalMin, firstName: firstName, reached: false, isOverride: false, week: shiftedWeek, updatedAt: updatedAt
+      toGoal: goalMin, firstName: firstName, reached: false, isOverride: false, week: shiftedWeek, updatedAt: updatedAt,
+      showCalories: showCalories, calories: nil
     )
   }
 
@@ -109,7 +112,8 @@ struct WidgetSnapshot: Codable {
     return WidgetSnapshot(
       version: resolved.version, date: resolved.date, total: total, goalMin: resolved.goalMin, goalMax: resolved.goalMax,
       toGoal: toGoal, firstName: resolved.firstName, reached: reached, isOverride: false, week: week,
-      updatedAt: ISO8601DateFormatter().string(from: now)
+      updatedAt: ISO8601DateFormatter().string(from: now),
+      showCalories: resolved.showCalories, calories: resolved.calories
     )
   }
 
@@ -157,34 +161,45 @@ enum WidgetProgressState: Equatable {
     }
   }
 
-  func supporting(total: Int, goalMin: Int, goalMax: Int) -> String {
+  func supporting(total: Int, goalMin: Int, goalMax: Int, showCalories: Bool = false, calories: Int? = nil) -> String {
     let range = "Goal \(goalMin)–\(goalMax)g"
+    let base: String
     switch self {
     case .getStarted:
-      return "0g today · \(range)"
+      base = "0g today · \(range)"
     case .remaining:
-      return "\(total)g today · \(range)"
+      base = "\(total)g today · \(range)"
     case .almostThere(let left):
-      return "\(left)g left · \(total)g today · \(range)"
+      base = "\(left)g left · \(total)g today · \(range)"
     case .goalHit:
-      return "\(total)g today · \(range)"
+      base = "\(total)g today · \(range)"
     case .aboveMax:
-      return range
+      base = range
     }
+    if showCalories, let calories {
+      return "\(base) · \(calories) kcal"
+    }
+    return base
   }
 
-  func accessibilityLabel(total: Int, goalMin: Int, goalMax: Int) -> String {
+  func accessibilityLabel(total: Int, goalMin: Int, goalMax: Int, showCalories: Bool = false, calories: Int? = nil) -> String {
+    let kcal: String
+    if showCalories, let calories {
+      kcal = " \(calories) calories."
+    } else {
+      kcal = ""
+    }
     switch self {
     case .getStarted:
-      return "Let's get started. 0 grams today. Goal \(goalMin) to \(goalMax) grams."
+      return "Let's get started. 0 grams today. Goal \(goalMin) to \(goalMax) grams.\(kcal)"
     case .remaining(let left):
-      return "\(left) grams left. \(total) grams today. Goal \(goalMin) to \(goalMax) grams."
+      return "\(left) grams left. \(total) grams today. Goal \(goalMin) to \(goalMax) grams.\(kcal)"
     case .almostThere(let left):
-      return "Almost there. \(left) grams left. \(total) grams today. Goal \(goalMin) to \(goalMax) grams."
+      return "Almost there. \(left) grams left. \(total) grams today. Goal \(goalMin) to \(goalMax) grams.\(kcal)"
     case .goalHit:
-      return "Goal hit. \(total) grams today. Goal \(goalMin) to \(goalMax) grams."
+      return "Goal hit. \(total) grams today. Goal \(goalMin) to \(goalMax) grams.\(kcal)"
     case .aboveMax(let amount):
-      return "\(amount) grams today. Goal hit. Goal \(goalMin) to \(goalMax) grams."
+      return "\(amount) grams today. Goal hit. Goal \(goalMin) to \(goalMax) grams.\(kcal)"
     }
   }
 
@@ -221,7 +236,9 @@ enum WidgetLiveActivity {
       reached: resolved.reached,
       goalMin: resolved.goalMin,
       goalMax: resolved.goalMax,
-      draftGrams: nil
+      draftGrams: nil,
+      showCalories: resolved.showCalories,
+      calories: resolved.calories
     )
     let content = ActivityContent(state: state, staleDate: WidgetSnapshot.startOfNextDay())
     Task { @MainActor in

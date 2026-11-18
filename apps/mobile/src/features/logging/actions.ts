@@ -26,6 +26,18 @@ function nowMs(): number {
   return typeof perf?.now === 'function' ? perf.now() : Date.now();
 }
 
+function trackFoodLogged(log: FoodLog): void {
+  const name = getState().profile?.display_name?.trim() || getState().onboarding.displayName?.trim() || null;
+  analytics.track('food_logged', {
+    source: log.source,
+    method: logEntryMethod(log.source),
+    protein_g: log.protein_g,
+    name,
+    timezone: deviceTimezone(),
+  });
+  refreshClosedDay(log.log_date);
+}
+
 function persistLog(log: FoodLog): void {
   const previous = getState().logs[log.id];
   try {
@@ -49,6 +61,8 @@ export interface NewLogInput {
   servings?: number;
   date: LocalDate;
   source: LogSource;
+  /** Explicit kcal for this log. When omitted, scale from the food. Empty/unknown is null. */
+  calories?: number | null;
   ai?: { analysisId: string | null; originalProteinG: number | null; wasEdited: boolean };
   photoUri?: string | null;
   photoStoragePath?: string | null;
@@ -69,7 +83,7 @@ export function buildLog(input: NewLogInput, userId: string, now = nowIso()): Fo
     serving_quantity: input.food.serving_quantity === null ? null : round1(input.food.serving_quantity * servings),
     serving_unit: input.food.serving_unit,
     protein_g: round1(input.food.protein_g * servings),
-    calories: scale(input.food.calories),
+    calories: input.calories !== undefined ? (input.calories == null ? null : round1(input.calories)) : scale(input.food.calories),
     carbs_g: scale(input.food.carbs_g),
     fat_g: scale(input.food.fat_g),
     source: input.source,
@@ -103,17 +117,7 @@ export function addFoodLogs(inputs: NewLogInput[]): FoodLog[] {
     showToast('Couldn’t save that log.', { label: 'Retry', onPress: () => addFoodLogs(inputs), error: true });
     return [];
   }
-  const name = getState().profile?.display_name?.trim() || getState().onboarding.displayName?.trim() || null;
-  for (const log of logs) {
-    analytics.track('food_logged', {
-      source: log.source,
-      method: logEntryMethod(log.source),
-      protein_g: log.protein_g,
-      name,
-      timezone: deviceTimezone(),
-    });
-    refreshClosedDay(log.log_date);
-  }
+  for (const log of logs) trackFoodLogged(log);
   if (__DEV__) {
     const elapsed = nowMs() - started;
     console.log('[log] tap-to-ui', Math.round(elapsed), 'ms');
@@ -165,7 +169,7 @@ export function undoLogs(ids: string[]): void {
   }
 }
 
-export function quickAdd(args: { grams: number; name?: string; date: LocalDate }): FoodLog | undefined {
+export function quickAdd(args: { grams: number; name?: string; date: LocalDate; calories?: number | null }): FoodLog | undefined {
   const log = addFoodLog({
     food: {
       food_name: args.name?.trim() || 'Quick add',
@@ -175,7 +179,7 @@ export function quickAdd(args: { grams: number; name?: string; date: LocalDate }
       serving_description: '',
       serving_grams: null,
       protein_g: args.grams,
-      calories: null,
+      calories: args.calories ?? null,
       carbs_g: null,
       fat_g: null,
       external_provider: null,
@@ -228,9 +232,11 @@ export function ingestWidgetQuickAdd(pending: {
     updated_at: now,
     deleted_at: null,
   });
+  const log = getState().logs[pending.id];
+  if (log) trackFoodLogged(log);
   analytics.track('quick_add_used', { protein_g: grams, named: false });
   analytics.track('widget_quick_action_used', { action: 'quick_add', protein_g: grams });
-  return getState().logs[pending.id];
+  return log;
 }
 
 export function recentToLoggable(recent: RecentFood): LoggableFood {

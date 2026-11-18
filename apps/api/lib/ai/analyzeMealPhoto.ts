@@ -1,8 +1,8 @@
-import { aiEstimateJsonSchema, normalizeAiEstimate, type AiEstimate } from '@jota/domain';
+import { aiEstimateJsonSchema, normalizeAiEstimate, stripEstimateCalories, type AiEstimate } from '@jota/domain';
 import { HttpError, optionalEnv, requireEnv } from '../env.js';
 
 /** Bump whenever the prompt or output schema changes; stored with each analysis. */
-export const PROTEIN_PHOTO_PROMPT_VERSION = '2026-10-20.2';
+export const PROTEIN_PHOTO_PROMPT_VERSION = '2026-11-18.1';
 
 export const PROTEIN_PHOTO_SYSTEM_PROMPT = `
 # ROLE
@@ -331,6 +331,7 @@ For each food item provide:
 - portion_description
 - estimated_weight_g, or null if not supported
 - protein_g
+- calories_kcal, or null
 - confidence
 - uncertainty_reasons
 
@@ -338,6 +339,7 @@ For the overall result provide:
 - is_food
 - items
 - total_protein_g
+- total_calories_kcal, or null
 - overall_confidence (null when is_food is false)
 - review_notes (at most 2)
 - needs_clarification
@@ -348,8 +350,17 @@ Review notes must be short, factual, and useful.
 No motivational language.
 No dietary coaching.
 No muscle-growth claims.
-No calorie estimates unless explicitly requested.
 No explanations outside the JSON response.
+
+When calorie estimates are requested:
+- protein remains the primary estimate
+- set total_calories_kcal to the meal total in kcal, or null if you cannot estimate
+- set calories_kcal on each item, or null if unknown
+- do not invent precision
+
+When calorie estimates are not requested:
+- set total_calories_kcal to null
+- set each item calories_kcal to null
 
 # FINAL VALIDATION
 
@@ -409,11 +420,14 @@ export function parseEstimate(body: ResponsesOutput): AiEstimate {
 export async function analyzeMealPhoto(args: {
   imageUrl: string;
   userContext?: string;
+  includeCalories?: boolean;
 }): Promise<{ estimate: AiEstimate; raw: unknown; model: string }> {
   const model = optionalEnv('OPENAI_VISION_MODEL', 'gpt-5-mini');
+  const includeCalories = args.includeCalories === true;
+  const calorieAsk = includeCalories ? ' Also estimate total calories in kcal.' : '';
   const userText = args.userContext?.trim()
-    ? `Estimate the protein in this meal. Context from the user: "${args.userContext.trim()}"`
-    : 'Estimate the protein in this meal.';
+    ? `Estimate the protein in this meal.${calorieAsk} Context from the user: "${args.userContext.trim()}"`
+    : `Estimate the protein in this meal.${calorieAsk}`;
 
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
@@ -448,7 +462,8 @@ export async function analyzeMealPhoto(args: {
     throw new HttpError(502, 'ai_unavailable', 'Photo analysis is temporarily unavailable.');
   }
   try {
-    return { estimate: parseEstimate(body), raw: body, model };
+    const estimate = parseEstimate(body);
+    return { estimate: includeCalories ? estimate : stripEstimateCalories(estimate), raw: body, model };
   } catch (error) {
     console.error('[ai] OpenAI empty/invalid output', {
       status: body.status,

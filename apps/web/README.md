@@ -11,7 +11,7 @@ From the repo root, `npm run site` does the same thing.
 
 ## Deploy
 
-Deploy this as its own Vercel project with root directory `apps/web`. Leave https://jhota.vercel.app on the API project (`apps/api`). Putting this app on that host would replace the API. `jota.app` is not connected to either project.
+The API Vercel project (root `apps/api`, https://jhota.vercel.app) publishes this site on deploy. `npm run site:publish` from the repo root writes the static export into `apps/api/public`. Pages live at `/`, `/privacy`, `/terms`, `/support`, and `/delete-account`. `/api/*` and `/dev/search` stay the API. Do not point a second Vercel project at `jhota.vercel.app`. `jota.app` is not connected.
 
 No secrets belong in this app. Public values live in `src/config/site.ts`.
 

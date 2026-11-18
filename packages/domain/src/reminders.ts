@@ -95,8 +95,8 @@ export function reminderCopy(kind: ReminderKind, toGoal = 0, displayName?: strin
     case 'remaining_4pm':
     case 'remaining_7pm':
       return {
-        title: name ? `${name}, ${toGoal}g of protein left` : `${toGoal}g of protein left`,
-        body: 'That’s how much you still have to eat today.',
+        title: name ? `${name}, just ${toGoal}g to your goal!` : `Just ${toGoal}g to your goal!`,
+        body: "Keep it going! Don't forget to log your meals",
       };
     case 'zero_log_8pm':
       return {

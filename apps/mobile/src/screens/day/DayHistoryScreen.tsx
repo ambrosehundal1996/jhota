@@ -19,6 +19,7 @@ import { useDay, useTotalsByDate } from '../../hooks/useAppData';
 import { useLocalToday } from '../../hooks/useLocalToday';
 import { openLog } from '../../navigation/openLog';
 import type { RootScreenProps } from '../../navigation/types';
+import { useAppStore } from '../../state/appStore';
 import { spacing } from '../../theme';
 import type { FoodLog } from '../../types/models';
 import { formatDayTitle, rangeLabel } from '../../utils/format';
@@ -35,6 +36,7 @@ export function DayHistoryScreen({ navigation, route }: RootScreenProps<'Day'>) 
   const [saving, setSaving] = useState(false);
   const [mealName, setMealName] = useState('');
   const isToday = date === today;
+  const showCalories = useAppStore(s => s.profile?.show_calories === true);
   const ctx = { date, src: 'history' as const };
 
   useEffect(() => setDate(route.params.date), [route.params.date]);
@@ -123,6 +125,7 @@ export function DayHistoryScreen({ navigation, route }: RootScreenProps<'Day'>) 
           <View style={styles.group}>
             <LoggedFoodsCard
               logs={day.logs}
+              showCalories={showCalories}
               muted={!!day.override}
               onPressLog={log => openLog(navigation, 'FoodDetail', { mode: 'edit', logId: log.id })}
               onDeleteLog={removeLog}

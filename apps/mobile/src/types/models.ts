@@ -24,6 +24,8 @@ export interface Profile {
   timezone: string;
   display_name: string | null;
   onboarding_complete: boolean;
+  /** Optional calorie display on Today, widgets, and log forms. */
+  show_calories: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -171,6 +173,8 @@ export interface AiDraft {
   analysisId: string | null;
   rawItems: { name: string; protein_g: number }[] | null;
   rawTotal: number | null;
+  /** Meal-level kcal when Show calories is on. Null if unknown or unused. */
+  calories: number | null;
   items: AiDraftItem[];
   overallConfidence?: AiConfidence | null;
   reviewNotes?: string[];

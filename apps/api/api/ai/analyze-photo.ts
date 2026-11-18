@@ -8,7 +8,7 @@ import { supabaseAdmin } from '../../lib/supabaseAdmin.js';
 
 export const POST = handle(async request => {
   const { userId } = await requireUser(request);
-  const { storagePath, userContext } = analyzePhotoRequestSchema.parse(await readJson(request));
+  const { storagePath, userContext, includeCalories } = analyzePhotoRequestSchema.parse(await readJson(request));
   if (!storagePath.startsWith(`${userId}/`) || storagePath.includes('..')) {
     throw new HttpError(403, 'forbidden', 'That photo does not belong to this account.');
   }
@@ -38,7 +38,11 @@ export const POST = handle(async request => {
       .createSignedUrl(storagePath, 300);
     if (signError || !signed) throw new HttpError(404, 'photo_missing', 'The photo upload did not finish. Please retry.');
 
-    const { estimate, raw, model } = await analyzeMealPhoto({ imageUrl: signed.signedUrl, userContext });
+    const { estimate, raw, model } = await analyzeMealPhoto({
+      imageUrl: signed.signedUrl,
+      userContext,
+      includeCalories: includeCalories === true,
+    });
     const { error: saveError } = await db
       .from('ai_photo_analyses')
       .update({

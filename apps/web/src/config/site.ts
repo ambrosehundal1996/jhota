@@ -4,8 +4,9 @@
  * Empty strings and `confirmed.* = false` are unfinished on purpose.
  * Do not invent a legal name, address, price, or download URL to fill them.
  * Support email matches SUPPORT_EMAIL in apps/mobile/.env.example.
- * url is the metadata base for this site. https://jhota.vercel.app is the API host;
- * do not deploy this app onto that Vercel project.
+ * url is the metadata base for this site. The pages are published onto
+ * https://jhota.vercel.app by the API project's build. /api and /dev stay API routes.
+ * jota.app is not connected.
  */
 
 export const siteConfig = {
@@ -146,7 +147,7 @@ export function launchChecklist(): ChecklistItem[] {
     {
       id: "domain",
       area: "Launch",
-      detail: "https://jhota.vercel.app is the API. This marketing site needs its own host. jota.app is not connected to either.",
+      detail: "Marketing pages are published on https://jhota.vercel.app at /, /privacy, /terms, /support, and /delete-account. /api stays the API. jota.app is not connected.",
       done: confirmed.domainOwnedAndDeployed,
     },
     {

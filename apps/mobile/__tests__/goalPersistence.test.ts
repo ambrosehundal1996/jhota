@@ -1,4 +1,4 @@
-import { completeOnboarding, keepRangeAfterWeightChange, saveBodyWeight, saveManualRange, setOnboardingGoal, setOnboardingName, setOnboardingWeight, setWeightUnit, confirmRecalculatedRange } from '../src/features/profile/actions';
+import { completeOnboarding, keepRangeAfterWeightChange, saveBodyWeight, saveManualRange, setOnboardingGoal, setOnboardingName, setOnboardingWeight, setShowCalories, setWeightUnit, confirmRecalculatedRange } from '../src/features/profile/actions';
 import { getState, initialAppData, useAppStore } from '../src/state/appStore';
 import { storage } from '../src/state/storage';
 
@@ -30,6 +30,8 @@ test('a custom range survives an app relaunch', async () => {
   expect(profile.protein_goal_max).toBe(190);
   expect(profile.protein_goal_is_custom).toBe(true);
   expect(profile.onboarding_complete).toBe(true);
+  expect(getState().flags.goalChanges).toHaveLength(1);
+  expect(getState().flags.goalChanges[0]).toMatchObject({ min: 150, max: 190, priorMin: 125, priorMax: 180 });
 });
 
 test('changing body weight never silently overwrites a custom range', () => {
@@ -74,4 +76,22 @@ test('logging first protein after onboarding sets a pending log launch', () => {
   setOnboardingWeight(180, 'lb');
   completeOnboarding({ min: 125, max: 180 }, false, { openLog: true });
   expect(getState().flags.openLogAfterOnboarding).toBe(true);
+});
+
+test('show calories stays off by default and survives a relaunch when enabled', async () => {
+  onboard(180, { min: 125, max: 180 }, false);
+  expect(getState().profile!.show_calories).toBe(false);
+  setShowCalories(true);
+  await relaunch();
+  expect(getState().profile!.show_calories).toBe(true);
+});
+
+test('older persisted profiles without show_calories stay off', async () => {
+  onboard(180, { min: 125, max: 180 }, false);
+  const raw = JSON.parse(storage.getString('jota-app')!);
+  delete raw.state.profile.show_calories;
+  raw.version = 7;
+  storage.set('jota-app', JSON.stringify(raw));
+  await relaunch();
+  expect(getState().profile!.show_calories).toBe(false);
 });

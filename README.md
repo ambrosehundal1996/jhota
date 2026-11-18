@@ -68,10 +68,10 @@ The public website lives in `apps/web` (Next.js). It is separate from the React 
 
 ```sh
 npm run site          # http://localhost:3000
-npm run site:build
+npm run site:publish  # export apps/web and copy it into apps/api/public
 ```
 
-The API stays on its own Vercel project, root directory `apps/api`, at https://jhota.vercel.app. Deploy the marketing site as a second Vercel project with root directory `apps/web`. Do not point that project at `jhota.vercel.app` or change the API project's root: one project replaces the other. `jota.app` is not this site. Empty legal, store, and social fields are listed in `apps/web/PRELAUNCH.md`.
+The same Vercel project (root directory `apps/api`, https://jhota.vercel.app) serves both. Its build exports the marketing site into `apps/api/public`, so `/`, `/privacy`, `/terms`, `/support`, and `/delete-account` are the website. `/api/*` and `/dev/search` stay the API. Do not change that project's root to `apps/web`: one project would replace the other. `jota.app` is not this site. Empty legal, store, and social fields are listed in `apps/web/PRELAUNCH.md`.
 
 ### Web app
 

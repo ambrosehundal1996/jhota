@@ -1,13 +1,14 @@
-import type { AiConfidence, UncertaintyReason } from '@jota/domain';
+import { parseOptionalCalories, type AiConfidence, type UncertaintyReason } from '@jota/domain';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { AppText, Button, Card, ConfirmSheet, Icon, IconButton, Screen, SheetHeader, showToast } from '../../components';
+import { AppText, Button, Card, ConfirmSheet, Icon, IconButton, Screen, SheetHeader, showToast, TextField } from '../../components';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import {
   addDraftItem,
   confirmDraft,
   discardDraft,
+  setDraftCalories,
   draftTotal,
   isDraftEdited,
   itemConfidenceTag,
@@ -95,9 +96,12 @@ function ItemRow({ item, canRemove }: { item: AiDraftItem; canRemove: boolean })
 
 export function PhotoReviewScreen({ navigation }: LogScreenProps<'PhotoReview'>) {
   const draft = useAppStore(s => s.aiDraft);
+  const showCalories = useAppStore(s => s.profile?.show_calories === true);
   const today = useLocalToday();
   const [totalText, setTotalText] = useState('');
   const [editingTotal, setEditingTotal] = useState(false);
+  const [caloriesText, setCaloriesText] = useState(() => (draft?.calories != null ? String(Math.round(draft.calories)) : ''));
+  const [caloriesEdited, setCaloriesEdited] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const leaving = useRef(false);
@@ -109,6 +113,11 @@ export function PhotoReviewScreen({ navigation }: LogScreenProps<'PhotoReview'>)
   useEffect(() => {
     if (!editingTotal) setTotalText(trimNumber(total));
   }, [total, editingTotal]);
+
+  useEffect(() => {
+    if (caloriesEdited) return;
+    setCaloriesText(draft?.calories != null ? String(Math.round(draft.calories)) : '');
+  }, [caloriesEdited, draft?.calories]);
 
   useEffect(() => {
     if (!leaving.current && (!draft || draft.status !== 'ready')) navigation.goBack();
@@ -126,8 +135,12 @@ export function PhotoReviewScreen({ navigation }: LogScreenProps<'PhotoReview'>)
     setDetailsOpen(open => !open);
   };
 
+  const parsedCalories = parseOptionalCalories(caloriesText);
+
   const confirm = () => {
+    if (showCalories && !parsedCalories.valid) return;
     leaving.current = true;
+    if (showCalories) setDraftCalories(parsedCalories.value);
     const logs = confirmDraft();
     if (!logs.length) {
       leaving.current = false;
@@ -154,7 +167,7 @@ export function PhotoReviewScreen({ navigation }: LogScreenProps<'PhotoReview'>)
           label={`Add to ${isToday ? 'today' : formatShortDay(draft.date)} · ${Math.round(total)}g`}
           variant="filled"
           onPress={confirm}
-          disabled={total <= 0}
+          disabled={total <= 0 || (showCalories && !parsedCalories.valid)}
           testID="confirm-estimate"
         />
       }
@@ -204,6 +217,22 @@ export function PhotoReviewScreen({ navigation }: LogScreenProps<'PhotoReview'>)
         <AppText variant="caption" tone="secondary">
           Estimated from your meal
         </AppText>
+        {showCalories ? (
+          <View style={styles.caloriesField}>
+            <TextField
+              label="Calories"
+              value={caloriesText}
+              onChangeText={t => {
+                setCaloriesEdited(true);
+                setCaloriesText(t.replace(/[^0-9.]/g, ''));
+              }}
+              keyboardType="decimal-pad"
+              suffix="kcal"
+              error={!parsedCalories.valid ? 'Enter a valid number, or leave blank.' : null}
+              testID="estimate-calories"
+            />
+          </View>
+        ) : null}
           {confidence ? (
             <Pressable
               accessibilityRole="button"
@@ -325,6 +354,7 @@ const styles = StyleSheet.create({
   grams: { ...typography.numberSmall, color: colors.text, paddingVertical: spacing.xs, minWidth: 32, textAlign: 'right' },
   addItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.md },
   notes: { marginTop: spacing.md, gap: spacing.xs },
+  caloriesField: { marginTop: spacing.md, alignSelf: 'stretch' },
   confidence: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: 2, alignSelf: 'flex-start' },
   details: { marginTop: spacing.md, gap: spacing.sm },
   detailRow: { gap: 2 },

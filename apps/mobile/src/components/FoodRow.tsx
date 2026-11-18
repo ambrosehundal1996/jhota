@@ -11,6 +11,8 @@ interface Props {
   detail?: string | null;
   /** Muted secondary nutrition text (calories), only on search/detail surfaces. */
   meta?: string | null;
+  /** Included in accessibility only when shown. */
+  calories?: number | null;
   protein: number;
   photoUri?: string | null;
   photoStoragePath?: string | null;
@@ -21,14 +23,16 @@ interface Props {
   testID?: string;
 }
 
-export function FoodRow({ name, brand, detail, meta, protein, photoUri, photoStoragePath, onPress, onAdd, addLabel, last, testID }: Props) {
+export function FoodRow({ name, brand, detail, meta, calories, protein, photoUri, photoStoragePath, onPress, onAdd, addLabel, last, testID }: Props) {
   return (
     <Pressable
       testID={testID}
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${name}${brand ? `, ${brand}` : ''}, ${Math.round(protein)} grams protein`}
+      accessibilityLabel={`${name}${brand ? `, ${brand}` : ''}, ${Math.round(protein)} grams protein${
+        calories != null && Number.isFinite(calories) ? `, ${Math.round(calories)} kcal` : ''
+      }`}
       style={({ pressed }) => [styles.row, !last && styles.divider, pressed && { opacity: 0.7 }]}
     >
       {photoUri || photoStoragePath ? (

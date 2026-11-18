@@ -2,7 +2,7 @@ import { appConfig } from '../config';
 import { getState, LOCAL_USER_ID, useAppStore } from '../state/appStore';
 import { deviceTimezone, type AnalyticsAdapter, type AnalyticsEvent, type AnalyticsProps } from './events';
 
-export type { AnalyticsEvent, AnalyticsProps, LogEntryMethod };
+export type { AnalyticsEvent, AnalyticsProps, LogEntryMethod } from './events';
 export { deviceTimezone, logEntryMethod } from './events';
 
 const consoleAdapter: AnalyticsAdapter = {

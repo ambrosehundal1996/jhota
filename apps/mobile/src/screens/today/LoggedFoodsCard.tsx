@@ -11,6 +11,7 @@ interface Props {
   onPressLog: (log: FoodLog) => void;
   onDeleteLog?: (log: FoodLog) => void;
   muted?: boolean;
+  showCalories?: boolean;
 }
 
 export function logDetail(log: FoodLog): string | null {
@@ -21,7 +22,7 @@ export function logDetail(log: FoodLog): string | null {
   return serving || null;
 }
 
-export function LoggedFoodsCard({ logs, onPressLog, onDeleteLog, muted }: Props) {
+export function LoggedFoodsCard({ logs, onPressLog, onDeleteLog, muted, showCalories }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   if (!logs.length) return null;
   return (
@@ -41,7 +42,15 @@ export function LoggedFoodsCard({ logs, onPressLog, onDeleteLog, muted }: Props)
             name={log.food_name}
             brand={log.brand}
             detail={formatLogTime(log.logged_at)}
-            meta={logDetail(log)}
+            meta={
+              [
+                logDetail(log),
+                showCalories && log.calories != null && Number.isFinite(log.calories) ? `${Math.round(log.calories)} kcal` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ') || null
+            }
+            calories={showCalories ? log.calories : null}
             protein={log.protein_g}
             photoUri={log.photo_uri}
             photoStoragePath={log.photo_storage_path}

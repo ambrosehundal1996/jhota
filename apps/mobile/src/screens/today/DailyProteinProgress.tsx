@@ -15,11 +15,15 @@ export function DailyProteinProgress({
   range,
   status,
   source,
+  caloriesLine,
+  caloriesCaption,
 }: {
   total: number;
   range: ProteinRange;
   status: GoalStatus;
   source?: 'logged' | 'override';
+  caloriesLine?: string | null;
+  caloriesCaption?: string | null;
 }) {
   const reduceMotion = useReduceMotion();
   const layout = useMemo(() => rangeBarLayout(total, range), [total, range]);
@@ -44,7 +48,8 @@ export function DailyProteinProgress({
   const maxLeft = layout.maxEnd * trackW;
   const zoneW = Math.max(4, maxLeft - minLeft);
   const fillColor = colors.lime;
-  const label = `${Math.round(total)} grams consumed today. Daily range ${Math.round(range.min)} to ${Math.round(range.max)} grams. ${headline}`;
+  const calorieHint = caloriesLine ? ` ${caloriesLine}${caloriesCaption ? `. ${caloriesCaption}` : ''}.` : '';
+  const label = `${Math.round(total)} grams consumed today. Daily range ${Math.round(range.min)} to ${Math.round(range.max)} grams. ${headline}.${calorieHint}`;
 
   return (
     <View
@@ -65,6 +70,16 @@ export function DailyProteinProgress({
         <AppText variant="caption" tone="onHeroMuted">
           {source === 'override' ? 'Total set today' : 'Protein consumed today'}
         </AppText>
+        {caloriesLine ? (
+          <AppText variant="body" tone="onHeroMuted" testID="today-calories">
+            {caloriesLine}
+          </AppText>
+        ) : null}
+        {caloriesCaption ? (
+          <AppText variant="caption" tone="onHeroMuted">
+            {caloriesCaption}
+          </AppText>
+        ) : null}
         <AppText variant="body" tone="onHeroMuted" style={styles.goal}>
           Your daily range: {Math.round(range.min)}–{Math.round(range.max)}g
         </AppText>

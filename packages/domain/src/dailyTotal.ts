@@ -12,6 +12,46 @@ export interface DailyTotal {
   entryCount: number;
 }
 
+export interface LoggedCalories {
+  total: number;
+  mealsWithCalories: number;
+  mealCount: number;
+}
+
+type CalorieLog = Pick<FoodLog, 'calories' | 'deleted_at'>;
+
+/** Sums kcal only from live meals that recorded a calorie value. Missing is omitted, not zero. */
+export function sumLoggedCalories(logs: readonly CalorieLog[]): LoggedCalories {
+  const live = logs.filter(log => !log.deleted_at);
+  let total = 0;
+  let mealsWithCalories = 0;
+  for (const log of live) {
+    const kcal = log.calories;
+    if (kcal == null || !Number.isFinite(kcal) || kcal < 0) continue;
+    total += kcal;
+    mealsWithCalories += 1;
+  }
+  return { total: roundTo(total, 1), mealsWithCalories, mealCount: live.length };
+}
+
+/** Empty text is valid and means unknown (null), never 0. */
+export function parseOptionalCalories(text: string): { value: number | null; valid: boolean } {
+  const trimmed = text.trim();
+  if (!trimmed) return { value: null, valid: true };
+  const n = Number(trimmed.replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0 || n > 20_000) return { value: null, valid: false };
+  return { value: Math.round(n), valid: true };
+}
+
+export function loggedCaloriesCopy(sum: LoggedCalories): { line: string; caption: string | null } {
+  if (sum.mealsWithCalories === 0) return { line: 'No calorie info yet', caption: null };
+  const line = `${Math.round(sum.total)} kcal logged`;
+  if (sum.mealsWithCalories < sum.mealCount) {
+    return { line, caption: 'From meals with calorie info' };
+  }
+  return { line, caption: null };
+}
+
 export function sumLoggedProtein(logs: readonly LogLike[]): number {
   return roundTo(
     logs.reduce((sum, log) => (log.deleted_at ? sum : sum + log.protein_g), 0),

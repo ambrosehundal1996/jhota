@@ -5,7 +5,7 @@ import { Alert, Linking, StyleSheet, View } from 'react-native';
 import { AppText, ListGroup, ListRow, Screen, SectionLabel, SegmentedControl, showToast } from '../../components';
 import { appConfig } from '../../config';
 import { goalTitle } from '../../features/goalTypes';
-import { setDisplayName, setWeightUnit, updateNotificationPrefs } from '../../features/profile/actions';
+import { setDisplayName, setShowCalories, setWeightUnit, updateNotificationPrefs } from '../../features/profile/actions';
 import { requestPermission, getPermissionStatus, remindersSupported } from '../../services/notifications/reminders';
 import { applySubscriptionStatus, subscriptions } from '../../services/subscriptions';
 import { AppleSignInCancelled, continueWithApple, isAppleSignInAvailable } from '../../services/supabase/auth';
@@ -140,6 +140,11 @@ export function ProfileScreen() {
               accessibilityLabel="Weight units"
             />
           }
+        />
+        <ListRow
+          title="Show calories"
+          subtitle="Log kcal on meals, and show a daily total on Today and your widget"
+          toggle={{ value: profile.show_calories === true, onChange: setShowCalories }}
           last={!remindersSupported}
         />
         {remindersSupported ? (

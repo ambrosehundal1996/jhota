@@ -1,72 +1,148 @@
-import type { LocalDate, ProgressDay, ProteinRange } from '@jota/domain';
-import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import type { LocalDate, ProgressDay } from '@jota/domain';
+import { compareLocalDates } from '@jota/domain';
+import React, { useEffect, useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { AppText } from '../../components';
+import { useReduceMotion } from '../../hooks/useReduceMotion';
+import { haptic } from '../../services/haptics';
 import { colors, radii, spacing } from '../../theme';
 import { formatShortDay, weekdayInitial } from '../../utils/format';
 
 const VALUE_H = 16;
+const LABEL_H = 24;
 
 interface Props {
   days: ProgressDay[];
-  range: ProteinRange;
   today: LocalDate;
   selected: LocalDate | null;
   onSelect: (date: LocalDate) => void;
   height?: number;
 }
 
-/** Seven bars with a goal line at the minimum. Each bar shows that day's protein total. */
-export function WeekChart({ days, range, today, selected, onSelect, height = 180 }: Props) {
-  const top = Math.max(range.max, ...days.map(d => d.total)) * 1.12 || 1;
-  const goalY = (range.min / top) * height;
+function Bar({
+  height,
+  reached,
+  tracked,
+  today,
+  future,
+}: {
+  height: number;
+  reached: boolean;
+  tracked: boolean;
+  today: boolean;
+  future: boolean;
+}) {
+  const reduceMotion = useReduceMotion();
+  const grow = useSharedValue(reduceMotion ? 1 : 0);
+
+  useEffect(() => {
+    grow.value = reduceMotion ? 1 : 0;
+    grow.value = withTiming(1, { duration: reduceMotion ? 0 : 480, easing: Easing.out(Easing.cubic) });
+  }, [height, reduceMotion, grow]);
+
+  const style = useAnimatedStyle(() => ({ height: Math.max(future || !tracked ? 4 : 2, height * grow.value) }));
 
   return (
-    <View style={[styles.wrap, { height: height + 44 + VALUE_H }]}>
-      <View style={[styles.goalLine, { bottom: goalY + 24 }]} pointerEvents="none">
-        <View style={styles.dash} />
-        <AppText variant="caption" tone="tertiary" style={styles.goalLabel}>
-          {range.min}g
-        </AppText>
-      </View>
+    <Animated.View
+      style={[
+        styles.bar,
+        style,
+        future ? styles.barFuture : reached ? styles.barReached : tracked ? styles.barTracked : styles.barEmpty,
+        today && styles.barToday,
+      ]}
+    />
+  );
+}
+
+export function WeekChart({ days, today, selected, onSelect, height = 168 }: Props) {
+  const width = useRef(0);
+  const lastIndex = useRef<number | null>(null);
+  const trackedMax = Math.max(0, ...days.filter(day => day.tracked).map(day => day.total));
+  const range = days[days.length - 1];
+  const uniform = days.every(day => day.goalMin === days[0]?.goalMin && day.goalMax === days[0]?.goalMax);
+  const goalMin = range?.goalMin ?? 0;
+  const goalMax = range?.goalMax ?? goalMin;
+  const top = Math.max(goalMax, trackedMax, 1) * 1.15;
+  const minY = (goalMin / top) * height;
+  const maxY = (goalMax / top) * height;
+  const zoneHeight = Math.max(4, maxY - minY);
+
+  const pick = (x: number) => {
+    const usable = Math.max(1, width.current - 36);
+    const index = Math.min(days.length - 1, Math.max(0, Math.floor((x / usable) * days.length)));
+    const day = days[index];
+    if (!day || index === lastIndex.current) return;
+    lastIndex.current = index;
+    haptic('selection');
+    onSelect(day.date);
+  };
+
+  return (
+    <View
+      style={[styles.wrap, { height: height + LABEL_H + VALUE_H }]}
+      onLayout={event => {
+        width.current = event.nativeEvent.layout.width;
+      }}
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
+      onResponderGrant={event => pick(event.nativeEvent.locationX)}
+      onResponderMove={event => pick(event.nativeEvent.locationX)}
+      accessibilityRole="adjustable"
+      accessibilityLabel="Weekly protein chart"
+      accessibilityValue={{
+        text: (() => {
+          const day = days.find(item => item.date === selected) ?? days[days.length - 1];
+          if (!day) return 'No days';
+          const status = day.reached ? 'goal reached' : day.tracked ? 'below goal' : 'nothing logged';
+          return `${formatShortDay(day.date)}, ${day.tracked ? `${Math.round(day.total)} grams` : 'nothing logged'}, ${status}`;
+        })(),
+      }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={event => {
+        const index = Math.max(0, days.findIndex(day => day.date === selected));
+        const next = event.nativeEvent.actionName === 'increment' ? index + 1 : index - 1;
+        const day = days[Math.min(days.length - 1, Math.max(0, next))];
+        if (day) onSelect(day.date);
+      }}
+    >
+      {uniform && goalMin > 0 ? (
+        <View pointerEvents="none" style={[styles.zone, { bottom: minY + LABEL_H, height: zoneHeight }]} />
+      ) : null}
+      {uniform && goalMin > 0 ? (
+        <View style={[styles.goalLine, { bottom: minY + LABEL_H }]} pointerEvents="none">
+          <View style={styles.dash} />
+          <AppText variant="caption" tone="tertiary" style={styles.goalLabel}>
+            {Math.round(goalMin)}g
+          </AppText>
+        </View>
+      ) : null}
       <View style={styles.bars}>
         {days.map(day => {
-          const barHeight = day.total > 0 ? Math.max(6, (day.total / top) * height) : 4;
+          const future = compareLocalDates(day.date, today) > 0;
+          const barHeight = day.tracked ? Math.max(8, (day.total / top) * height) : 4;
           const isSelected = day.date === selected;
           const isToday = day.date === today;
-          const grams = Math.round(day.total);
-          const status = day.reached ? 'goal reached' : day.tracked ? `${Math.max(0, Math.ceil(range.min - day.total))} grams to goal` : 'nothing logged';
           return (
-            <Pressable
-              key={day.date}
-              onPress={() => onSelect(day.date)}
-              style={styles.column}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isSelected }}
-              accessibilityLabel={`${formatShortDay(day.date)}, ${grams} grams, ${status}`}
-            >
+            <View key={day.date} style={styles.column} accessibilityElementsHidden>
               <View style={[styles.barArea, { height: height + VALUE_H }]}>
-                <AppText
-                  variant="captionStrong"
-                  tone={day.reached ? 'accent' : day.tracked ? 'primary' : 'tertiary'}
-                  style={styles.barValue}
-                  numberOfLines={1}
-                >
-                  {grams}
-                </AppText>
-                <View
-                  style={[
-                    styles.bar,
-                    { height: barHeight },
-                    day.reached ? styles.barReached : day.tracked ? styles.barTracked : styles.barEmpty,
-                    isSelected && styles.barSelected,
-                  ]}
-                />
+                {day.tracked ? (
+                  <AppText variant="captionStrong" tone={day.reached ? 'accent' : 'primary'} style={styles.barValue}>
+                    {Math.round(day.total)}
+                  </AppText>
+                ) : (
+                  <View style={styles.barValue} />
+                )}
+                <Bar height={barHeight} reached={day.reached} tracked={day.tracked} today={isToday} future={future} />
               </View>
-              <AppText variant={isToday ? 'captionStrong' : 'caption'} tone={isSelected ? 'primary' : 'tertiary'} style={styles.dayLabel}>
+              <AppText
+                variant={isToday || isSelected ? 'captionStrong' : 'caption'}
+                tone={isSelected ? 'primary' : 'tertiary'}
+                style={styles.dayLabel}
+              >
                 {weekdayInitial(day.date)}
               </AppText>
-            </Pressable>
+            </View>
           );
         })}
       </View>
@@ -76,17 +152,26 @@ export function WeekChart({ days, range, today, selected, onSelect, height = 180
 
 const styles = StyleSheet.create({
   wrap: { position: 'relative', marginTop: spacing.lg },
+  zone: {
+    position: 'absolute',
+    left: 0,
+    right: 36,
+    backgroundColor: colors.accentTint,
+    borderRadius: 6,
+    opacity: 0.85,
+  },
   goalLine: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', zIndex: 1 },
-  dash: { flex: 1, borderTopWidth: 1, borderStyle: 'dashed', borderColor: colors.accent },
-  goalLabel: { marginLeft: spacing.xs, backgroundColor: colors.background, paddingHorizontal: 2 },
+  dash: { flex: 1, borderTopWidth: 1, borderStyle: 'dashed', borderColor: colors.accentBorder },
+  goalLabel: { marginLeft: spacing.xs },
   bars: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', paddingRight: 36 },
-  column: { flex: 1, alignItems: 'center' },
+  column: { flex: 1, alignItems: 'center', minWidth: 28 },
   barArea: { justifyContent: 'flex-end', alignItems: 'center', width: '100%' },
-  bar: { width: '58%', maxWidth: 30, borderRadius: radii.sm },
-  barReached: { backgroundColor: colors.accent },
+  bar: { width: '54%', maxWidth: 28, borderRadius: radii.sm },
+  barReached: { backgroundColor: colors.hero },
   barTracked: { backgroundColor: colors.neutralBar },
-  barEmpty: { backgroundColor: colors.track },
-  barSelected: { borderWidth: 2, borderColor: colors.text },
-  barValue: { fontSize: 11, lineHeight: 14, marginBottom: 2 },
+  barEmpty: { backgroundColor: colors.track, width: '40%' },
+  barFuture: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.borderStrong },
+  barToday: { borderWidth: 2, borderColor: colors.lime },
+  barValue: { fontSize: 11, lineHeight: 14, marginBottom: 2, minHeight: 14 },
   dayLabel: { marginTop: spacing.sm, height: 18 },
 });

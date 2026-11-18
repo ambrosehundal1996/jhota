@@ -1,4 +1,4 @@
-import { lastNDates, reminderFirstName, toLocalDate } from '@jota/domain';
+import { lastNDates, reminderFirstName, sumLoggedCalories, toLocalDate } from '@jota/domain';
 import { NativeModules, Platform } from 'react-native';
 import { ingestWidgetQuickAdd } from '../../features/logging/actions';
 import { getState } from '../../state/appStore';
@@ -32,6 +32,9 @@ export interface WidgetSnapshot {
   isOverride: boolean;
   week: { date: string; total: number; reached: boolean }[];
   updatedAt: string;
+  showCalories: boolean;
+  /** Rounded logged kcal sum, or null when none of today's meals have calorie info. */
+  calories: number | null;
 }
 
 export function buildWidgetSnapshot(now = new Date()): WidgetSnapshot {
@@ -39,6 +42,8 @@ export function buildWidgetSnapshot(now = new Date()): WidgetSnapshot {
   const today = toLocalDate(now);
   const day = selectDay(state, today);
   const totals = selectTotalsByDate(state);
+  const showCalories = state.profile?.show_calories === true;
+  const calorieSum = sumLoggedCalories(day.logs);
   return {
     version: 1,
     date: today,
@@ -54,6 +59,8 @@ export function buildWidgetSnapshot(now = new Date()): WidgetSnapshot {
       return { date, total, reached: total >= day.range.min };
     }),
     updatedAt: now.toISOString(),
+    showCalories,
+    calories: showCalories && calorieSum.mealsWithCalories > 0 ? Math.round(calorieSum.total) : null,
   };
 }
 

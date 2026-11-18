@@ -52,10 +52,15 @@ export function analyzeMealPhoto(
   storagePath: string,
   userContext?: string,
   signal?: AbortSignal,
+  includeCalories = false,
 ): Promise<AnalyzePhotoResponse> {
   return apiFetch<AnalyzePhotoResponse>('/api/ai/analyze-photo', {
     method: 'POST',
-    body: { storagePath, userContext: userContext?.trim() || undefined },
+    body: {
+      storagePath,
+      userContext: userContext?.trim() || undefined,
+      includeCalories: includeCalories || undefined,
+    },
     timeoutMs: 60_000,
     signal,
   });

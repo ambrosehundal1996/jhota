@@ -1,9 +1,11 @@
 import {
+  appendGoalChange,
   applyManualRange,
   applyRecalculatedRange,
   changeBodyWeight,
   convertWeight,
   keepCurrentRange,
+  toLocalDate,
   type GoalSettings,
   type GoalType,
   type ProteinRange,
@@ -36,6 +38,17 @@ function writeProfile(next: Profile): void {
     display_name: profile.display_name,
     timezone: profile.timezone || deviceTimezone(),
   });
+}
+
+function rememberRange(prior: ProteinRange, next: ProteinRange): void {
+  if (!(prior.min > 0) || !(prior.max > 0)) return;
+  const today = toLocalDate(new Date());
+  setState(s => ({
+    flags: {
+      ...s.flags,
+      goalChanges: appendGoalChange(s.flags.goalChanges ?? [], today, prior, next),
+    },
+  }));
 }
 
 function applySettings(settings: GoalSettings): void {
@@ -89,6 +102,7 @@ export function completeOnboarding(range: ProteinRange, isCustom: boolean, opts?
     timezone: deviceTimezone(),
     display_name: onboarding.displayName?.trim() || existing?.display_name || null,
     onboarding_complete: true,
+    show_calories: existing?.show_calories === true,
     created_at: existing?.created_at ?? now,
     updated_at: now,
   };
@@ -111,6 +125,9 @@ export function completeOnboarding(range: ProteinRange, isCustom: boolean, opts?
 export function saveManualRange(range: ProteinRange): void {
   const profile = getState().profile;
   if (!profile) return;
+  if (profile.protein_goal_min && profile.protein_goal_max) {
+    rememberRange({ min: profile.protein_goal_min, max: profile.protein_goal_max }, range);
+  }
   applySettings(applyManualRange(toGoalSettings(profile), range));
   analytics.track('protein_range_customized', { min: range.min, max: range.max, from: 'profile' });
 }
@@ -120,6 +137,12 @@ export function confirmRecalculatedRange(): void {
   const profile = getState().profile;
   if (!profile) return;
   const next = applyRecalculatedRange(toGoalSettings(profile));
+  if (profile.protein_goal_min && profile.protein_goal_max) {
+    rememberRange(
+      { min: profile.protein_goal_min, max: profile.protein_goal_max },
+      { min: next.proteinGoalMin, max: next.proteinGoalMax },
+    );
+  }
   applySettings(next);
   analytics.track('protein_range_recalculated', { min: next.proteinGoalMin, max: next.proteinGoalMax });
 }
@@ -153,6 +176,12 @@ export function setWeightUnit(unit: WeightUnit): void {
   if (!profile || profile.weight_unit === unit) return;
   const weight = profile.weight_value === null ? null : convertWeight(profile.weight_value, profile.weight_unit, unit);
   writeProfile({ ...profile, weight_unit: unit, weight_value: weight });
+}
+
+export function setShowCalories(enabled: boolean): void {
+  const profile = getState().profile;
+  if (!profile || profile.show_calories === enabled) return;
+  writeProfile({ ...profile, show_calories: enabled });
 }
 
 export function setDisplayName(name: string | null): void {

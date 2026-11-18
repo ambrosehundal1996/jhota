@@ -1,3 +1,4 @@
+import { parseOptionalCalories } from '@jota/domain';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
@@ -45,7 +46,14 @@ function AddFood({ navigation, route }: Pick<LogScreenProps<'FoodDetail'>, 'navi
   const [servings, setServings] = useState(params.servings ?? 1);
   const [proteinText, setProteinText] = useState(() => trimNumber(round1(params.food.protein_g * (params.servings ?? 1))));
   const [proteinEdited, setProteinEdited] = useState(false);
+  const [caloriesText, setCaloriesText] = useState(() => {
+    const kcal = params.food.calories;
+    const servings0 = params.servings ?? 1;
+    return kcal == null ? '' : String(Math.round(kcal * servings0));
+  });
+  const [caloriesEdited, setCaloriesEdited] = useState(false);
   const isFavorite = useAppStore(s => !!findFavorite(s, food));
+  const showCalories = useAppStore(s => s.profile?.show_calories === true);
 
   // Search results can be abbreviated; fetch full serving details when available.
   useEffect(() => {
@@ -67,20 +75,35 @@ function AddFood({ navigation, route }: Pick<LogScreenProps<'FoodDetail'>, 'navi
     setProteinText(trimNumber(round1(food.protein_g * servings)));
   }, [food, proteinEdited, servings]);
 
+  useEffect(() => {
+    if (caloriesEdited) return;
+    setCaloriesText(food.calories == null ? '' : String(Math.round(food.calories * servings)));
+  }, [caloriesEdited, food, servings]);
+
   const protein = Number(proteinText);
-  const valid = Number.isFinite(protein) && protein >= 0 && protein <= 500;
+  const parsedCalories = parseOptionalCalories(caloriesText);
+  const valid = Number.isFinite(protein) && protein >= 0 && protein <= 500 && (!showCalories || parsedCalories.valid);
   const calories = food.calories === null ? null : Math.round(food.calories * servings);
 
   const changeServings = (next: number) => {
     setServings(next);
     setProteinEdited(false);
     setProteinText(trimNumber(round1(food.protein_g * next)));
+    if (!caloriesEdited) {
+      setCaloriesText(food.calories == null ? '' : String(Math.round(food.calories * next)));
+    }
   };
 
   const add = () => {
     if (!valid) return;
     const factor = food.protein_g > 0 ? protein / food.protein_g : servings;
-    const log = addFoodLog({ food, servings: factor, date, source: params.source });
+    const log = addFoodLog({
+      food,
+      servings: factor,
+      date,
+      source: params.source,
+      calories: showCalories ? parsedCalories.value : undefined,
+    });
     if (!log) return;
     showToast(`Added ${food.food_name} · ${Math.round(log.protein_g)}g${isToday ? '' : ` to ${formatShortDay(date)}`}`, {
       label: 'Undo',
@@ -132,7 +155,7 @@ function AddFood({ navigation, route }: Pick<LogScreenProps<'FoodDetail'>, 'navi
         <AppText variant="body" tone="secondary">
           {servingText(food, servings)}
         </AppText>
-        {calories !== null ? (
+        {!showCalories && calories !== null ? (
           <AppText variant="caption" tone="tertiary" style={styles.calories}>
             {calories} kcal
           </AppText>
@@ -155,6 +178,23 @@ function AddFood({ navigation, route }: Pick<LogScreenProps<'FoodDetail'>, 'navi
         />
       </View>
 
+      {showCalories ? (
+        <View style={styles.field}>
+          <TextField
+            label="Calories"
+            value={caloriesText}
+            onChangeText={t => {
+              setCaloriesEdited(true);
+              setCaloriesText(t.replace(/[^0-9.]/g, ''));
+            }}
+            keyboardType="decimal-pad"
+            suffix="kcal"
+            error={!parsedCalories.valid ? 'Enter a valid number, or leave blank.' : null}
+            testID="add-calories"
+          />
+        </View>
+      ) : null}
+
       <View style={styles.row}>
         <AppText variant="bodyStrong">Servings</AppText>
         <Stepper value={servings} onChange={changeServings} step={0.5} min={0.5} max={20} format={formatServings} label="Servings" />
@@ -171,7 +211,9 @@ function AddFood({ navigation, route }: Pick<LogScreenProps<'FoodDetail'>, 'navi
 
 function EditLog({ logId, navigation }: { logId: string; navigation: LogScreenProps<'FoodDetail'>['navigation'] }) {
   const log = useAppStore(s => s.logs[logId]) as FoodLog | undefined;
+  const showCalories = useAppStore(s => s.profile?.show_calories === true);
   const [proteinText, setProteinText] = useState(log ? trimNumber(log.protein_g) : '');
+  const [caloriesText, setCaloriesText] = useState(log?.calories != null ? String(Math.round(log.calories)) : '');
   const [scale, setScale] = useState(1);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -182,8 +224,10 @@ function EditLog({ logId, navigation }: { logId: string; navigation: LogScreenPr
 
   const scalable = log.source !== 'quick_add' && log.source !== 'ai_photo';
   const protein = scalable ? round1(log.protein_g * scale) : Number(proteinText);
-  const valid = Number.isFinite(protein) && protein >= 0 && protein <= 500;
-  const dirty = protein !== log.protein_g;
+  const parsedCalories = parseOptionalCalories(caloriesText);
+  const valid = Number.isFinite(protein) && protein >= 0 && protein <= 500 && (!showCalories || parsedCalories.valid);
+  const caloriesChanged = showCalories && (parsedCalories.value ?? null) !== (log.calories ?? null);
+  const dirty = protein !== log.protein_g || caloriesChanged;
 
   const save = () => {
     const factor = log.protein_g > 0 ? protein / log.protein_g : 1;
@@ -191,7 +235,7 @@ function EditLog({ logId, navigation }: { logId: string; navigation: LogScreenPr
     updateFoodLog(log.id, {
       protein_g: protein,
       serving_quantity: scalable ? scaleOrNull(log.serving_quantity) : log.serving_quantity,
-      calories: scaleOrNull(log.calories),
+      calories: showCalories ? parsedCalories.value : scaleOrNull(log.calories),
       carbs_g: scaleOrNull(log.carbs_g),
       fat_g: scaleOrNull(log.fat_g),
     });
@@ -251,10 +295,24 @@ function EditLog({ logId, navigation }: { logId: string; navigation: LogScreenPr
             keyboardType="decimal-pad"
             suffix="g"
             size="large"
-            error={!valid ? 'Enter a number between 0 and 500.' : null}
+            error={!Number.isFinite(protein) || protein < 0 || protein > 500 ? 'Enter a number between 0 and 500.' : null}
           />
         </View>
       )}
+
+      {showCalories ? (
+        <View style={styles.field}>
+          <TextField
+            label="Calories"
+            value={caloriesText}
+            onChangeText={t => setCaloriesText(t.replace(/[^0-9.]/g, ''))}
+            keyboardType="decimal-pad"
+            suffix="kcal"
+            error={!parsedCalories.valid ? 'Enter a valid number, or leave blank.' : null}
+            testID="edit-calories"
+          />
+        </View>
+      ) : null}
 
       <Button label="Delete entry" variant="destructive" size="medium" onPress={() => setConfirmDelete(true)} style={styles.delete} />
 

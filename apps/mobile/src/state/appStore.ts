@@ -1,4 +1,4 @@
-import { DEFAULT_REMINDER_PREFERENCES, type GoalType, type LocalDate, type WeightUnit } from '@jota/domain';
+import { DEFAULT_REMINDER_PREFERENCES, type GoalChange, type GoalType, type LocalDate, type WeightUnit } from '@jota/domain';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type {
@@ -42,6 +42,13 @@ export interface AppFlags {
   lastClosedDate: LocalDate | null;
   /** Last local date the app was opened. Empty days still close so misses count. */
   lastOpenedDate: LocalDate | null;
+  /** Stable Progress insight id, rotated weekly. */
+  progressInsightId: string | null;
+  progressInsightWeek: LocalDate | null;
+  /** Goal updates saved from the day they change. Empty until the first change after install. */
+  goalChanges: GoalChange[];
+  /** Null until Progress has seeded milestones already earned, so they are not celebrated retroactively. */
+  celebratedMilestoneIds: string[] | null;
 }
 
 export interface AppData {
@@ -104,13 +111,17 @@ export const initialAppData = (): AppData => ({
     openLogAfterOnboarding: false,
     lastClosedDate: null,
     lastOpenedDate: null,
+    progressInsightId: null,
+    progressInsightWeek: null,
+    goalChanges: [],
+    celebratedMilestoneIds: null,
   },
 });
 
 export const useAppStore = create<AppData>()(
   persist(initialAppData, {
     name: 'jota-app',
-    version: 6,
+    version: 9,
     storage: createJSONStorage(() => zustandStorage),
     migrate: (persisted, version) => {
       const state = persisted as AppData;
@@ -137,6 +148,23 @@ export const useAppStore = create<AppData>()(
           ...state.flags,
           lastClosedDate: state.flags?.lastClosedDate ?? null,
           lastOpenedDate: state.flags?.lastOpenedDate ?? null,
+        };
+      }
+      if (version < 7) {
+        state.flags = {
+          ...state.flags,
+          progressInsightId: state.flags?.progressInsightId ?? null,
+          progressInsightWeek: state.flags?.progressInsightWeek ?? null,
+        };
+      }
+      if (version < 8 && state.profile) {
+        state.profile = { ...state.profile, show_calories: state.profile.show_calories === true };
+      }
+      if (version < 9) {
+        state.flags = {
+          ...state.flags,
+          goalChanges: state.flags?.goalChanges ?? [],
+          celebratedMilestoneIds: state.flags?.celebratedMilestoneIds ?? null,
         };
       }
       return state;

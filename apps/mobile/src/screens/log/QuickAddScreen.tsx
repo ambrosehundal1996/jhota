@@ -1,22 +1,27 @@
+import { parseOptionalCalories } from '@jota/domain';
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import { AppText, Button, Keypad, Screen, SheetHeader, showToast } from '../../components';
+import { AppText, Button, Keypad, Screen, SheetHeader, showToast, TextField } from '../../components';
 import { quickAdd, undoLogs } from '../../features/logging/actions';
 import type { LogScreenProps } from '../../navigation/types';
+import { useAppStore } from '../../state/appStore';
 import { colors, radii, spacing, typography } from '../../theme';
 import { formatShortDay } from '../../utils/format';
 import { closeLog, useLogContext } from './useLogContext';
 
 export function QuickAddScreen({ navigation, route }: LogScreenProps<'QuickAdd'>) {
   const { date, isToday } = useLogContext(route.params);
+  const showCalories = useAppStore(s => s.profile?.show_calories === true);
   const [value, setValue] = useState('');
   const [name, setName] = useState('');
+  const [caloriesText, setCaloriesText] = useState('');
   const grams = Number(value);
-  const valid = grams > 0 && grams <= 500;
+  const calories = parseOptionalCalories(caloriesText);
+  const valid = grams > 0 && grams <= 500 && (!showCalories || calories.valid);
 
   const add = () => {
     if (!valid) return;
-    const log = quickAdd({ grams, name, date });
+    const log = quickAdd({ grams, name, date, calories: showCalories ? calories.value : null });
     if (!log) return;
     showToast(`Added ${grams}g${isToday ? '' : ` to ${formatShortDay(date)}`}`, { label: 'Undo', onPress: () => undoLogs([log.id]) });
     closeLog(navigation);
@@ -51,6 +56,19 @@ export function QuickAddScreen({ navigation, route }: LogScreenProps<'QuickAdd'>
         returnKeyType="done"
         accessibilityLabel="Entry name, optional"
       />
+      {showCalories ? (
+        <View style={styles.calories}>
+          <TextField
+            label="Calories (optional)"
+            value={caloriesText}
+            onChangeText={t => setCaloriesText(t.replace(/[^0-9.]/g, ''))}
+            keyboardType="decimal-pad"
+            suffix="kcal"
+            error={!calories.valid ? 'Enter a valid number, or leave blank.' : null}
+            testID="quick-add-calories"
+          />
+        </View>
+      ) : null}
       <View style={styles.keypad}>
         <Keypad value={value} onChange={setValue} />
       </View>
@@ -70,5 +88,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radii.sm,
   },
+  calories: { marginTop: spacing.md },
   keypad: { flex: 1, justifyContent: 'flex-end', paddingBottom: spacing.sm },
 });

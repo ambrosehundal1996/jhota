@@ -38,6 +38,10 @@ export function weekdayInitial(date: LocalDate): string {
   return parseLocalDate(date).toLocaleDateString('en-US', { weekday: 'narrow' });
 }
 
+export function formatMonthYear(year: number, monthIndex: number): string {
+  return new Date(year, monthIndex, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+}
+
 export function formatRangeOfDates(start: LocalDate, end: LocalDate): string {
   const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
   return `${parseLocalDate(start).toLocaleDateString('en-US', opts)} – ${parseLocalDate(end).toLocaleDateString('en-US', opts)}`;

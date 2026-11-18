@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { computeDailyTotal, computeTotalsByDate, goalStatus, goalStatusHeadline, isGoalReached } from '..';
+import {
+  computeDailyTotal,
+  computeTotalsByDate,
+  goalStatus,
+  goalStatusHeadline,
+  isGoalReached,
+  loggedCaloriesCopy,
+  parseOptionalCalories,
+  sumLoggedCalories,
+} from '..';
 
 const log = (protein_g: number, deleted = false, log_date = '2026-10-09') => ({
   protein_g,
@@ -43,6 +52,56 @@ describe('computeDailyTotal', () => {
       [{ protein_total_g: 140, deleted_at: null, log_date: '2026-10-08' }],
     );
     expect(totals).toEqual({ '2026-10-07': 50, '2026-10-08': 140 });
+  });
+});
+
+describe('sumLoggedCalories', () => {
+  const kcal = (calories: number | null, deleted = false) => ({
+    calories,
+    deleted_at: deleted ? '2026-10-09T12:00:00Z' : null,
+  });
+
+  it('returns zero total when every meal is missing calories', () => {
+    expect(sumLoggedCalories([kcal(null), kcal(null)])).toEqual({
+      total: 0,
+      mealsWithCalories: 0,
+      mealCount: 2,
+    });
+    expect(loggedCaloriesCopy(sumLoggedCalories([kcal(null)]))).toEqual({
+      line: 'No calorie info yet',
+      caption: null,
+    });
+  });
+
+  it('sums only meals with calorie values and omits the rest', () => {
+    expect(sumLoggedCalories([kcal(180), kcal(null), kcal(240)])).toEqual({
+      total: 420,
+      mealsWithCalories: 2,
+      mealCount: 3,
+    });
+    expect(loggedCaloriesCopy(sumLoggedCalories([kcal(180), kcal(null)]))).toEqual({
+      line: '180 kcal logged',
+      caption: 'From meals with calorie info',
+    });
+  });
+
+  it('skips deleted rows and invalid values', () => {
+    expect(sumLoggedCalories([kcal(200), kcal(500, true), kcal(-12), kcal(Number.NaN)])).toEqual({
+      total: 200,
+      mealsWithCalories: 1,
+      mealCount: 3,
+    });
+  });
+});
+
+describe('parseOptionalCalories', () => {
+  it('treats empty as unknown, not zero', () => {
+    expect(parseOptionalCalories('')).toEqual({ value: null, valid: true });
+    expect(parseOptionalCalories('  ')).toEqual({ value: null, valid: true });
+  });
+
+  it('parses a typed amount', () => {
+    expect(parseOptionalCalories('420')).toEqual({ value: 420, valid: true });
   });
 });
 

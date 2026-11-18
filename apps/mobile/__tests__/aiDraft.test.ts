@@ -1,5 +1,6 @@
 import { analytics } from '../src/analytics';
 import type { AiEstimate } from '@jota/domain';
+import { completeOnboarding, setOnboardingGoal, setOnboardingWeight, setShowCalories } from '../src/features/profile/actions';
 import { ApiError } from '../src/services/api/client';
 import {
   acceptRoughEstimate,
@@ -35,6 +36,7 @@ function mockEstimate(overrides: Partial<AiEstimate>, analysisId = 'a2'): void {
       is_food: true,
       items: [],
       total_protein_g: 0,
+      total_calories_kcal: null,
       overall_confidence: null,
       review_notes: [],
       needs_clarification: false,
@@ -59,6 +61,7 @@ function readyDraft(): AiDraft {
       { name: 'Rice', protein_g: 6 },
     ],
     rawTotal: 48,
+    calories: null,
     items: [
       {
         key: 'k1',
@@ -102,6 +105,18 @@ test('editing the total rescales items and keeps the exact sum', () => {
   const items = getState().aiDraft!.items;
   expect(draftTotal(items)).toBe(60);
   expect(items[0]!.protein_g).toBeCloseTo(52.5, 1);
+});
+
+test('confirmDraft writes kcal only when Show calories is on', () => {
+  setOnboardingGoal('build_muscle');
+  setOnboardingWeight(185, 'lb');
+  completeOnboarding({ min: 130, max: 185 }, false);
+  setState({ aiDraft: { ...readyDraft(), calories: 520 } });
+  expect(confirmDraft()[0]!.calories).toBeNull();
+
+  setShowCalories(true);
+  setState({ aiDraft: { ...readyDraft(), calories: 520 } });
+  expect(confirmDraft()[0]!.calories).toBe(520);
 });
 
 test('confirming an unedited estimate logs one meal with ingredients in notes', () => {
@@ -176,7 +191,7 @@ describe('analysis results', () => {
   test('a low-confidence result is still reviewable and tracked without item names', async () => {
     mockEstimate({
       items: [
-        { name: 'Mixed curry', portion_description: '1 bowl', estimated_weight_g: null, protein_g: 30, confidence: 'low', uncertainty_reasons: ['hidden_ingredients'] },
+        { name: 'Mixed curry', portion_description: '1 bowl', estimated_weight_g: null, protein_g: 30, calories_kcal: null, confidence: 'low', uncertainty_reasons: ['hidden_ingredients'] },
       ],
       total_protein_g: 30,
       overall_confidence: 'low',
@@ -210,7 +225,7 @@ describe('analysis results', () => {
     mockEstimate(
       {
         items: [
-          { name: 'Paneer', portion_description: '150g', estimated_weight_g: 150, protein_g: 27, confidence: 'high', uncertainty_reasons: [] },
+          { name: 'Paneer', portion_description: '150g', estimated_weight_g: 150, protein_g: 27, calories_kcal: null, confidence: 'high', uncertainty_reasons: [] },
         ],
         total_protein_g: 27,
         overall_confidence: 'high',
@@ -218,7 +233,7 @@ describe('analysis results', () => {
       'a3',
     );
     await runAnalysis();
-    expect(analyzeMock).toHaveBeenLastCalledWith('u/2026-10-09/p.jpg', 'It’s paneer, about 150g', expect.any(AbortSignal));
+    expect(analyzeMock).toHaveBeenLastCalledWith('u/2026-10-09/p.jpg', 'It’s paneer, about 150g', expect.any(AbortSignal), false);
     expect(getState().aiDraft).toMatchObject({ status: 'ready', analysisId: 'a3', overallConfidence: 'high' });
     expect(getState().outbox.find(i => i.table === 'ai_photo_analyses')).toMatchObject({ rowId: 'a2', patch: { status: 'discarded' } });
     expect(analytics.track).toHaveBeenCalledWith('ai_clarification_completed', { outcome: 'reanalyzed', overall_confidence: 'high' });
@@ -226,7 +241,7 @@ describe('analysis results', () => {
 
   test('the user can keep a rough estimate from a clarification request', async () => {
     mockEstimate({
-      items: [{ name: 'Rice', portion_description: '1 cup', estimated_weight_g: 160, protein_g: 4, confidence: 'high', uncertainty_reasons: [] }],
+      items: [{ name: 'Rice', portion_description: '1 cup', estimated_weight_g: 160, protein_g: 4, calories_kcal: null, confidence: 'high', uncertainty_reasons: [] }],
       total_protein_g: 4,
       overall_confidence: 'high',
       needs_clarification: true,
@@ -256,8 +271,9 @@ describe('analysis results', () => {
       model: 'test',
       estimate: {
         is_food: true,
-        items: [{ name: 'Chicken', portion_description: '1', estimated_weight_g: 100, protein_g: 30, confidence: 'high', uncertainty_reasons: [] }],
+        items: [{ name: 'Chicken', portion_description: '1', estimated_weight_g: 100, protein_g: 30, calories_kcal: null, confidence: 'high', uncertainty_reasons: [] }],
         total_protein_g: 30,
+        total_calories_kcal: null,
         overall_confidence: 'high',
         review_notes: [],
         needs_clarification: false,
@@ -281,8 +297,9 @@ describe('analysis results', () => {
       model: 'test',
       estimate: {
         is_food: true,
-        items: [{ name: 'Chicken', portion_description: '1', estimated_weight_g: 100, protein_g: 30, confidence: 'high', uncertainty_reasons: [] }],
+        items: [{ name: 'Chicken', portion_description: '1', estimated_weight_g: 100, protein_g: 30, calories_kcal: null, confidence: 'high', uncertainty_reasons: [] }],
         total_protein_g: 30,
+        total_calories_kcal: null,
         overall_confidence: 'high',
         review_notes: [],
         needs_clarification: false,
@@ -292,5 +309,39 @@ describe('analysis results', () => {
     await pending;
     expect(getState().aiDraft).toBeNull();
     expect(getState().logs).toEqual({});
+  });
+
+  test('includeCalories maps the estimate onto the draft and log', async () => {
+    setOnboardingGoal('build_muscle');
+    setOnboardingWeight(185, 'lb');
+    completeOnboarding({ min: 130, max: 185 }, false);
+    setShowCalories(true);
+    mockEstimate({
+      items: [
+        { name: 'Chicken', portion_description: '1', estimated_weight_g: 100, protein_g: 30, calories_kcal: 250, confidence: 'high', uncertainty_reasons: [] },
+      ],
+      total_protein_g: 30,
+      total_calories_kcal: 250,
+      overall_confidence: 'high',
+    });
+    await runAnalysis();
+    expect(analyzeMock).toHaveBeenLastCalledWith('u/2026-10-09/p.jpg', '', expect.any(AbortSignal), true);
+    expect(getState().aiDraft).toMatchObject({ status: 'ready', calories: 250 });
+    expect(confirmDraft()[0]!.calories).toBe(250);
+  });
+
+  test('a calorie estimate is ignored when the toggle is off', async () => {
+    mockEstimate({
+      items: [
+        { name: 'Chicken', portion_description: '1', estimated_weight_g: 100, protein_g: 30, calories_kcal: 250, confidence: 'high', uncertainty_reasons: [] },
+      ],
+      total_protein_g: 30,
+      total_calories_kcal: 250,
+      overall_confidence: 'high',
+    });
+    await runAnalysis();
+    expect(analyzeMock).toHaveBeenLastCalledWith('u/2026-10-09/p.jpg', '', expect.any(AbortSignal), false);
+    expect(getState().aiDraft!.calories).toBeNull();
+    expect(confirmDraft()[0]!.calories).toBeNull();
   });
 });

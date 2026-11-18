@@ -25,19 +25,20 @@ const SCENES: { value: Scene; label: string }[] = [
 function widgetCopy(total: number, min: number, max: number) {
   const reached = total >= min;
   const toGoal = reached ? 0 : Math.max(0, min - total);
+  const kcal = ' · 420 kcal';
   if (total <= 0) {
-    return { headline: "LET'S GET STARTED", supporting: `0g today · Goal ${min}–${max}g`, celebrates: false };
+    return { headline: "LET'S GET STARTED", supporting: `0g today · Goal ${min}–${max}g${kcal}`, celebrates: false };
   }
   if (reached && total > max) {
-    return { headline: `${total}g TODAY ✓`, supporting: `Goal ${min}–${max}g`, celebrates: true };
+    return { headline: `${total}g TODAY ✓`, supporting: `Goal ${min}–${max}g${kcal}`, celebrates: true };
   }
   if (reached) {
-    return { headline: 'GOAL HIT ✓', supporting: `${total}g today · Goal ${min}–${max}g`, celebrates: true };
+    return { headline: 'GOAL HIT ✓', supporting: `${total}g today · Goal ${min}–${max}g${kcal}`, celebrates: true };
   }
   if (toGoal <= 10) {
-    return { headline: 'ALMOST THERE!', supporting: `${toGoal}g left · ${total}g today · Goal ${min}–${max}g`, celebrates: false };
+    return { headline: 'ALMOST THERE!', supporting: `${toGoal}g left · ${total}g today · Goal ${min}–${max}g${kcal}`, celebrates: false };
   }
-  return { headline: `${toGoal}g LEFT`, supporting: `${total}g today · Goal ${min}–${max}g`, celebrates: false };
+  return { headline: `${toGoal}g LEFT`, supporting: `${total}g today · Goal ${min}–${max}g${kcal}`, celebrates: false };
 }
 
 export function WidgetPreviewScreen({ navigation }: Partial<RootScreenProps<'WidgetPreview'>> = {}) {

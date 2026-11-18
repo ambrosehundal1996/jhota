@@ -17,7 +17,8 @@
     "web": "npm run web -w @jota/mobile",
     "build:web": "npm run build:web -w @jota/mobile",
     "site": "npm run dev -w @jota/web",
-    "site:build": "npm run build -w @jota/web"
+    "site:build": "npm run build -w @jota/web",
+    "site:publish": "npm run site:build && node apps/api/scripts/publish-site.mjs"
   },
   "devDependencies": {
     "prettier": "2.8.8",

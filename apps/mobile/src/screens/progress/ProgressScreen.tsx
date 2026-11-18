@@ -1,39 +1,53 @@
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import {
-  addDays,
-  buildInsights,
-  compareLocalDates,
+  acknowledgeMilestones,
+  buildProteinInsights,
   computeGoalStreak,
-  goalStatus,
-  weeklySummary,
+  insightWeekStart,
+  milestoneState,
+  personalRecords,
+  pickPrimaryInsight,
+  recordedDates,
+  resolveGoal,
+  selectAchievement,
   type LocalDate,
 } from '@jota/domain';
-import React, { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { analytics } from '../../analytics';
-import { AppText, Button, Card, Chip, IconButton, Screen, SegmentedControl } from '../../components';
-import { useRange, useTotalsByDate } from '../../hooks/useAppData';
+import { AppText, Chip, Screen, SegmentedControl } from '../../components';
+import { useLogs, useRange, useRecents, useTotalsByDate } from '../../hooks/useAppData';
 import { useLocalToday } from '../../hooks/useLocalToday';
+import { useReduceMotion } from '../../hooks/useReduceMotion';
+import { haptic } from '../../services/haptics';
+import { setState, useAppStore } from '../../state/appStore';
 import { spacing } from '../../theme';
-import { formatDayTitle, formatRangeOfDates } from '../../utils/format';
-import { MonthCalendar } from '../day/MonthCalendar';
-import { WeekChart } from './WeekChart';
+import { FoodsPanel } from './FoodsPanel';
+import { OverviewPanel } from './OverviewPanel';
+import { TrendsPanel } from './TrendsPanel';
 
-const VIEW_OPTIONS = [
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'daily', label: 'Daily' },
+const TABS = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'trends', label: 'Trends' },
+  { value: 'foods', label: 'Foods' },
 ] as const;
 
-type ProgressView = (typeof VIEW_OPTIONS)[number]['value'];
+type ProgressTab = (typeof TABS)[number]['value'];
 
 export function ProgressScreen() {
-  const navigation = useNavigation();
   const today = useLocalToday();
   const totals = useTotalsByDate();
+  const logsById = useLogs();
   const range = useRange();
-  const [view, setView] = useState<ProgressView>('weekly');
-  const [endDate, setEndDate] = useState<LocalDate>(today);
-  const [selected, setSelected] = useState<LocalDate | null>(today);
+  const recents = useRecents(30);
+  const reduceMotion = useReduceMotion();
+  const goalChanges = useAppStore(s => s.flags.goalChanges);
+  const celebrated = useAppStore(s => s.flags.celebratedMilestoneIds);
+  const persistedInsightId = useAppStore(s => s.flags.progressInsightId);
+  const persistedInsightWeek = useAppStore(s => s.flags.progressInsightWeek);
+  const [tab, setTab] = useState<ProgressTab>('overview');
+  const [celebrationId, setCelebrationId] = useState<string | null>(null);
+  const handled = useRef<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -41,133 +55,124 @@ export function ProgressScreen() {
     }, []),
   );
 
-  const summary = useMemo(() => weeklySummary(totals, endDate, range), [totals, endDate, range]);
-  const insights = useMemo(() => buildInsights(summary, range), [summary, range]);
-  const streak = useMemo(() => computeGoalStreak(totals, today, range.min), [totals, today, range.min]);
-  const isCurrentWeek = endDate === today;
-  const startDate = summary.days[0]?.date ?? endDate;
+  const logs = useMemo(() => Object.values(logsById), [logsById]);
+  const rangeForDate = useCallback((date: LocalDate) => resolveGoal(date, goalChanges ?? [], range).range, [goalChanges, range]);
+  const recorded = useMemo(() => recordedDates(totals, today).length, [totals, today]);
+  const streak = useMemo(
+    () => computeGoalStreak(totals, today, range.min, rangeForDate),
+    [totals, today, range.min, rangeForDate],
+  );
+  const board = useMemo(() => milestoneState(totals, today, range, rangeForDate), [totals, today, range, rangeForDate]);
+  const records = useMemo(() => personalRecords(totals, today, range, rangeForDate), [totals, today, range, rangeForDate]);
+  const weekStart = insightWeekStart(today);
+  const insights = useMemo(() => buildProteinInsights(logs, totals, range, today), [logs, totals, range, today]);
 
-  const selectedDate = selected ?? today;
-  const selectedTotal = totals[selectedDate] ?? 0;
-  const selectedStatus = goalStatus(selectedTotal, range);
-  const selectedTracked = selectedTotal > 0;
+  const celebration = board.completed.find(item => item.id === celebrationId) ?? null;
+  const achievement = useMemo(
+    () =>
+      selectAchievement({
+        totals,
+        today,
+        range,
+        rangeForDate,
+        freshMilestone: celebration
+          ? { id: celebration.id, value: celebration.celebrationTitle, supporting: celebration.celebrationBody }
+          : null,
+      }),
+    [totals, today, range, rangeForDate, celebration],
+  );
 
-  const shiftWeek = (delta: number) => {
-    const next = addDays(endDate, delta * 7);
-    const clamped = compareLocalDates(next, today) > 0 ? today : next;
-    setEndDate(clamped);
-    setSelected(clamped);
-  };
+  const filteredInsights = insights.filter(insight => {
+    if (achievement.kind === 'intake' && insight.category === 'improvement') return false;
+    if ((achievement.kind === 'goal' || achievement.kind === 'record') && insight.category === 'goal_completion') return false;
+    return true;
+  });
+  const primaryInsight = pickPrimaryInsight(
+    filteredInsights,
+    { id: persistedInsightId, weekStart: persistedInsightWeek },
+    weekStart,
+  );
+
+  useEffect(() => {
+    const { celebrateId, nextSeen } = acknowledgeMilestones(
+      board.completed.map(item => item.id),
+      celebrated ?? null,
+    );
+    const seenKey = (celebrated ?? []).join('|');
+    if (celebrated === null || (nextSeen && nextSeen.join('|') !== seenKey)) {
+      setState(s => ({ flags: { ...s.flags, celebratedMilestoneIds: nextSeen ?? s.flags.celebratedMilestoneIds } }));
+    }
+    if (celebrateId && handled.current !== celebrateId) {
+      handled.current = celebrateId;
+      setCelebrationId(celebrateId);
+      haptic('success');
+    }
+  }, [board, celebrated]);
+
+  useEffect(() => {
+    if (!celebrationId) return;
+    const timer = setTimeout(() => setCelebrationId(null), reduceMotion ? 1600 : 3400);
+    return () => clearTimeout(timer);
+  }, [celebrationId, reduceMotion]);
+
+  useEffect(() => {
+    if (!primaryInsight) return;
+    if (primaryInsight.id === persistedInsightId && weekStart === persistedInsightWeek) return;
+    setState(s => ({
+      flags: { ...s.flags, progressInsightId: primaryInsight.id, progressInsightWeek: weekStart },
+    }));
+  }, [primaryInsight, persistedInsightId, persistedInsightWeek, weekStart]);
 
   return (
-    <Screen edges={['top']}>
-      <View style={styles.header}>
-        <AppText variant="title" accessibilityRole="header">
-          Progress
-        </AppText>
-        {streak > 0 ? <Chip icon="flame" label={`${streak}-day streak`} /> : null}
-      </View>
-
-      <SegmentedControl
-        options={VIEW_OPTIONS}
-        value={view}
-        onChange={next => {
-          setView(next);
-          if (next === 'weekly' && !summary.days.some(d => d.date === selectedDate)) setSelected(endDate);
-        }}
-        style={styles.viewToggle}
-        accessibilityLabel="Progress view"
-      />
-
-      {view === 'weekly' ? (
-        <>
-          <View style={styles.weekNav}>
-            <IconButton icon="chevronLeft" tone="plain" accessibilityLabel="Previous week" onPress={() => shiftWeek(-1)} />
-            <AppText variant="bodyStrong" accessibilityLiveRegion="polite">
-              {isCurrentWeek ? 'Last 7 days' : formatRangeOfDates(startDate, endDate)}
-            </AppText>
-            <IconButton
-              icon="chevronRight"
-              tone="plain"
-              accessibilityLabel="Next week"
-              onPress={() => shiftWeek(1)}
-              disabled={isCurrentWeek}
-            />
-          </View>
-
-          <View style={styles.stats}>
-            <Card style={styles.stat}>
-              <AppText variant="caption" tone="secondary">
-                7-day average
-              </AppText>
-              <AppText variant="hero">{summary.average === null ? '—' : `${summary.average}g`}</AppText>
-              <AppText variant="caption" tone="tertiary">
-                on days you tracked
-              </AppText>
-            </Card>
-            <Card style={styles.stat}>
-              <AppText variant="caption" tone="secondary">
-                Goal days
-              </AppText>
-              <AppText variant="hero">
-                {summary.goalDays}
-                <AppText variant="h2" tone="tertiary">
-                  /{summary.totalDays}
-                </AppText>
-              </AppText>
-              <AppText variant="caption" tone="tertiary">
-                reached {range.min}g+
-              </AppText>
-            </Card>
-          </View>
-
-          <WeekChart days={summary.days} range={range} today={today} selected={selected} onSelect={setSelected} />
-        </>
-      ) : (
-        <View style={styles.calendar}>
-          <MonthCalendar selected={selectedDate} today={today} totals={totals} goalMin={range.min} onSelect={setSelected} />
-        </View>
-      )}
-
-      <Card style={styles.selected}>
-        <View style={styles.selectedText}>
-          <AppText variant="bodyStrong">{selectedDate === today ? 'Today' : formatDayTitle(selectedDate)}</AppText>
-          {view === 'daily' ? (
-            <AppText variant="hero">{Math.round(selectedTotal)}g</AppText>
-          ) : null}
-          <AppText variant="caption" tone="secondary">
-            {view === 'weekly' ? `${Math.round(selectedTotal)}g · ` : ''}
-            {selectedStatus.reached ? 'Goal reached ✓' : selectedTracked ? `${selectedStatus.toGoal}g to go` : 'Nothing logged'}
+    <Screen scroll={false} edges={['top']} contentStyle={styles.screen}>
+      <View style={styles.top}>
+        <View style={styles.header}>
+          <AppText variant="title" accessibilityRole="header">
+            Progress
           </AppText>
+          {streak > 0 ? <Chip icon="flame" label={`${streak}-day goal streak`} /> : null}
         </View>
-        <Button label="View day" size="small" variant="secondary" onPress={() => navigation.navigate('Day', { date: selectedDate })} />
-      </Card>
-
-      {view === 'weekly' ? (
-        <View style={styles.insights}>
-          {insights.map(insight => (
-            <Card key={insight.id} tone="mint" style={styles.insight}>
-              <AppText variant="eyebrow" tone="accent">
-                {insight.eyebrow}
-              </AppText>
-              <AppText variant="body">{insight.text}</AppText>
-            </Card>
-          ))}
+        <SegmentedControl options={TABS} value={tab} onChange={setTab} accessibilityLabel="Progress sections" />
+      </View>
+      <View style={styles.panes}>
+        <View style={[styles.pane, tab !== 'overview' && styles.hidden]}>
+          <OverviewPanel
+            today={today}
+            totals={totals}
+            range={range}
+            rangeForDate={rangeForDate}
+            goalChanges={goalChanges ?? []}
+            achievement={achievement}
+            celebrate={achievement.kind === 'milestone'}
+            particles={celebration?.significant === true}
+            nextMilestone={board.next}
+            insight={primaryInsight}
+            recordedDays={recorded}
+          />
         </View>
-      ) : null}
+        <View style={[styles.pane, tab !== 'trends' && styles.hidden]}>
+          <TrendsPanel
+            today={today}
+            totals={totals}
+            range={range}
+            rangeForDate={rangeForDate}
+            goalChanges={goalChanges ?? []}
+            records={records}
+          />
+        </View>
+        <View style={[styles.pane, tab !== 'foods' && styles.hidden]}>
+          <FoodsPanel today={today} totals={totals} logs={logs} recents={recents} />
+        </View>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.xl },
-  viewToggle: { marginTop: spacing.lg },
-  calendar: { marginTop: spacing.md },
-  weekNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md },
-  stats: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
-  stat: { flex: 1, gap: 2 },
-  selected: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md },
-  selectedText: { flex: 1, gap: 2 },
-  insights: { gap: spacing.md, marginTop: spacing.xl },
-  insight: { gap: spacing.xs },
+  screen: { paddingHorizontal: 0, paddingBottom: 0 },
+  top: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, gap: spacing.lg },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
+  panes: { flex: 1, marginTop: spacing.sm },
+  pane: { flex: 1 },
+  hidden: { display: 'none' },
 });

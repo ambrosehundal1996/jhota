@@ -2,6 +2,14 @@ node_modules/
 dist/
 web-build/
 .next/
+apps/web/out/
+
+# Marketing export written into the API host by `npm run site:publish`.
+apps/api/public/*
+!apps/api/public/dev/
+!apps/api/public/dev/**
+!apps/api/public/index.html
+!apps/api/public/robots.txt
 coverage/
 .DS_Store
 *.log

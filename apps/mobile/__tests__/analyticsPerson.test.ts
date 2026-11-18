@@ -1,7 +1,7 @@
 import { analytics } from '../src/analytics';
 import { deviceTimezone, logEntryMethod } from '../src/analytics/events';
 import { completeOnboarding, setDisplayName, setOnboardingGoal, setOnboardingName, setOnboardingWeight } from '../src/features/profile/actions';
-import { quickAdd } from '../src/features/logging/actions';
+import { ingestWidgetQuickAdd, quickAdd } from '../src/features/logging/actions';
 import { getState, initialAppData, useAppStore } from '../src/state/appStore';
 
 beforeEach(() => {
@@ -38,6 +38,24 @@ test('food_logged includes the profile name and entry method', () => {
       method: 'quick_add',
       protein_g: 40,
       name: 'Ambrose',
+      timezone: deviceTimezone(),
+    }),
+  );
+});
+
+test('widget quick add also sends food_logged', () => {
+  ingestWidgetQuickAdd({
+    id: 'widget-log-1',
+    grams: 25,
+    date: '2026-10-09',
+    loggedAt: '2026-10-09T15:00:00.000Z',
+  });
+  expect(analytics.track).toHaveBeenCalledWith(
+    'food_logged',
+    expect.objectContaining({
+      source: 'quick_add',
+      method: 'quick_add',
+      protein_g: 25,
       timezone: deviceTimezone(),
     }),
   );

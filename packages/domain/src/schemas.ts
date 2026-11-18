@@ -10,7 +10,7 @@ export const aiEstimateJsonSchema = {
   schema: {
     type: 'object',
     additionalProperties: false,
-    required: ['is_food', 'items', 'total_protein_g', 'overall_confidence', 'review_notes', 'needs_clarification', 'clarification_question'],
+    required: ['is_food', 'items', 'total_protein_g', 'total_calories_kcal', 'overall_confidence', 'review_notes', 'needs_clarification', 'clarification_question'],
     properties: {
       is_food: { type: 'boolean', description: 'False when the photo does not show food or drink.' },
       items: {
@@ -18,7 +18,7 @@ export const aiEstimateJsonSchema = {
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['name', 'portion_description', 'estimated_weight_g', 'protein_g', 'confidence', 'uncertainty_reasons'],
+          required: ['name', 'portion_description', 'estimated_weight_g', 'protein_g', 'calories_kcal', 'confidence', 'uncertainty_reasons'],
           properties: {
             name: { type: 'string', description: 'Short food name, e.g. "Grilled chicken breast".' },
             portion_description: { type: 'string', description: 'Estimated portion, e.g. "about 150g cooked".' },
@@ -27,6 +27,10 @@ export const aiEstimateJsonSchema = {
               description: 'Estimated edible weight in grams, or null when not supported by the evidence.',
             },
             protein_g: { type: 'integer', description: 'Estimated grams of protein for this portion.' },
+            calories_kcal: {
+              type: ['integer', 'null'],
+              description: 'Estimated kcal for this portion, or null when calories were not requested or cannot be estimated.',
+            },
             confidence: { type: 'string', enum: confidenceEnum },
             uncertainty_reasons: {
               type: 'array',
@@ -37,6 +41,10 @@ export const aiEstimateJsonSchema = {
         },
       },
       total_protein_g: { type: 'integer', description: 'Exact sum of item protein_g.' },
+      total_calories_kcal: {
+        type: ['integer', 'null'],
+        description: 'Meal total in kcal, or null when calories were not requested or cannot be estimated.',
+      },
       overall_confidence: {
         type: ['string', 'null'],
         enum: [...confidenceEnum, null],
@@ -62,6 +70,7 @@ export const aiEstimateJsonSchema = {
 export const analyzePhotoRequestSchema = z.object({
   storagePath: z.string().min(1).max(300),
   userContext: z.string().max(300).optional(),
+  includeCalories: z.boolean().optional(),
 });
 
 export type AnalyzePhotoRequest = z.infer<typeof analyzePhotoRequestSchema>;

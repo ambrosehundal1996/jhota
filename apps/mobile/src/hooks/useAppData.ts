@@ -28,6 +28,10 @@ export function useTotalsByDate() {
   return useMemo(() => selectTotalsByDate({ logs, overrides }), [logs, overrides]);
 }
 
+export function useLogs() {
+  return useAppStore(s => s.logs);
+}
+
 export function useRecents(limit = 12) {
   const logs = useAppStore(s => s.logs);
   return useMemo(() => selectRecents({ logs }, limit), [logs, limit]);

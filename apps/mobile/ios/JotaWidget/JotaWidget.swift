@@ -23,7 +23,7 @@ struct JotaEntry: TimelineEntry {
   let date: Date
   let snapshot: WidgetSnapshot
   let isPlaceholder: Bool
-}
+}  
 
 struct JotaProvider: TimelineProvider {
   func placeholder(in context: Context) -> JotaEntry {
@@ -69,6 +69,8 @@ struct ProgressHeader: View {
   let goalMax: Int
   var numberSize: CGFloat = 28
   var accessory: Bool = false
+  var showCalories: Bool = false
+  var calories: Int? = nil
 
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
@@ -77,14 +79,14 @@ struct ProgressHeader: View {
         .foregroundStyle(headlineColor)
         .minimumScaleFactor(0.55)
         .lineLimit(1)
-      Text(state.supporting(total: total, goalMin: goalMin, goalMax: goalMax))
+      Text(state.supporting(total: total, goalMin: goalMin, goalMax: goalMax, showCalories: showCalories, calories: calories))
         .font(.system(size: accessory ? 11 : 13, weight: .medium))
         .foregroundStyle(accessory ? Color.primary.opacity(0.78) : muted)
         .lineLimit(1)
         .minimumScaleFactor(0.75)
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(state.accessibilityLabel(total: total, goalMin: goalMin, goalMax: goalMax))
+    .accessibilityLabel(state.accessibilityLabel(total: total, goalMin: goalMin, goalMax: goalMax, showCalories: showCalories, calories: calories))
   }
 
   private var headlineSize: CGFloat {
@@ -244,7 +246,9 @@ struct JotaWidgetView: View {
             total: s.total,
             goalMin: s.goalMin,
             goalMax: s.goalMax,
-            numberSize: 30
+            numberSize: 30,
+            showCalories: s.showCalories == true,
+            calories: s.calories
           )
           Spacer(minLength: 8)
           SnapButton(size: 40)
@@ -264,7 +268,9 @@ struct JotaWidgetView: View {
             total: s.total,
             goalMin: s.goalMin,
             goalMax: s.goalMax,
-            numberSize: 36
+            numberSize: 36,
+            showCalories: s.showCalories == true,
+            calories: s.calories
           )
           Spacer(minLength: 8)
           SnapButton(size: 44)
@@ -292,7 +298,9 @@ struct JotaWidgetView: View {
             total: s.total,
             goalMin: s.goalMin,
             goalMax: s.goalMax,
-            numberSize: 22
+            numberSize: 22,
+            showCalories: s.showCalories == true,
+            calories: s.calories
           )
           Spacer(minLength: 4)
           SnapButton(size: 34)
@@ -337,7 +345,9 @@ struct ProteinLiveActivity: Widget {
             total: context.state.total,
             goalMin: context.state.goalMin,
             goalMax: context.state.goalMax,
-            numberSize: 26
+            numberSize: 26,
+            showCalories: context.state.showCalories == true,
+            calories: context.state.calories
           )
           Spacer(minLength: 8)
           Link(destination: link("log/photo")) {
@@ -408,7 +418,8 @@ struct ProteinLiveActivity: Widget {
   private func barSnapshot(_ state: ProteinActivityAttributes.ContentState) -> WidgetSnapshot {
     WidgetSnapshot(
       version: 1, date: "", total: state.total, goalMin: state.goalMin, goalMax: state.goalMax,
-      toGoal: state.toGoal, firstName: state.firstName, reached: state.reached, isOverride: false, week: [], updatedAt: ""
+      toGoal: state.toGoal, firstName: state.firstName, reached: state.reached, isOverride: false, week: [], updatedAt: "",
+      showCalories: state.showCalories, calories: state.calories
     )
   }
 }

@@ -112,8 +112,8 @@ describe('planReminders', () => {
     const today = plan.filter(p => p.date === '2026-10-09');
     expect(today.map(p => p.kind)).toEqual(['remaining_4pm', 'remaining_7pm']);
     expect(today[0]).toMatchObject({
-      title: '45g of protein left',
-      body: 'That’s how much you still have to eat today.',
+      title: 'Just 45g to your goal!',
+      body: "Keep it going! Don't forget to log your meals",
     });
     expect(today[0]?.fireAt.getHours()).toBe(16);
     expect(today[1]?.fireAt.getHours()).toBe(19);
@@ -144,7 +144,7 @@ describe('planReminders', () => {
     expect(plan.find(r => r.kind === 'zero_log_8pm')?.title).toBe('Ambrose, quick estimate for today?');
 
     const remaining = planReminders({ now: morning, totalToday: 80, goalMin: 125, prefs, name: 'Ambrose' });
-    expect(remaining.find(r => r.kind === 'remaining_4pm')?.title).toBe('Ambrose, 45g of protein left');
+    expect(remaining.find(r => r.kind === 'remaining_4pm')?.title).toBe('Ambrose, just 45g to your goal!');
 
     const progress = planReminders({
       now: morning,

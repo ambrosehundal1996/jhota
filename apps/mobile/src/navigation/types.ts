@@ -4,7 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { LoggableFood } from '../types/models';
 
 /** Where a logging flow was launched from (analytics only). */
-export type LaunchSource = 'widget' | 'notification' | 'today' | 'history' | 'onboarding' | undefined;
+export type LaunchSource = 'widget' | 'notification' | 'today' | 'history' | 'onboarding' | 'progress' | undefined;
 
 interface LogContext {
   date?: LocalDate;

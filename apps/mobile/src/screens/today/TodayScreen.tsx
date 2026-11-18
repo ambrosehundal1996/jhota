@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import { computeGoalStreak, type RecentFood } from '@jota/domain';
+import { computeGoalStreak, loggedCaloriesCopy, sumLoggedCalories, type RecentFood } from '@jota/domain';
 import React, { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
@@ -17,7 +17,7 @@ import { deleteFoodLog, relogRecent, removeDailyOverride, setDailyOverride, undo
 import { useDay, useRecents, useTotalsByDate } from '../../hooks/useAppData';
 import { useLocalToday } from '../../hooks/useLocalToday';
 import { openLog } from '../../navigation/openLog';
-import { getState, setState } from '../../state/appStore';
+import { getState, setState, useAppStore } from '../../state/appStore';
 import { colors, radii, shadows, spacing } from '../../theme';
 import type { FoodLog } from '../../types/models';
 import { formatTodayHeader } from '../../utils/format';
@@ -33,6 +33,11 @@ export function TodayScreen() {
   const totals = useTotalsByDate();
   const recents = useRecents(10);
   const offline = useIsOffline();
+  const showCalories = useAppStore(s => s.profile?.show_calories === true);
+  const calorieCopy = useMemo(
+    () => (showCalories ? loggedCaloriesCopy(sumLoggedCalories(day.logs)) : null),
+    [day.logs, showCalories],
+  );
 
   useEffect(() => {
     if (!getState().flags.openLogAfterOnboarding) return;
@@ -86,6 +91,8 @@ export function TodayScreen() {
         range={day.range}
         status={day.status}
         source={day.total.source === 'override' ? 'override' : 'logged'}
+        caloriesLine={calorieCopy?.line}
+        caloriesCaption={calorieCopy?.caption}
       />
 
       <View style={styles.actions}>
@@ -142,6 +149,7 @@ export function TodayScreen() {
 
         <LoggedFoodsCard
           logs={day.logs}
+          showCalories={showCalories}
           muted={!!day.override}
           onPressLog={log => openLog(navigation, 'FoodDetail', { mode: 'edit', logId: log.id })}
           onDeleteLog={removeLog}

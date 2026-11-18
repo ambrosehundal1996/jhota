@@ -23,12 +23,15 @@ export interface AiEstimateItem {
   /** Null when the model did not return a usable rating. */
   confidence: AiConfidence | null;
   uncertainty_reasons: UncertaintyReason[];
+  calories_kcal: number | null;
 }
 
 export interface AiEstimate {
   is_food: boolean;
   items: AiEstimateItem[];
   total_protein_g: number;
+  /** Meal-level kcal. Null when unknown or calories were not requested. */
+  total_calories_kcal: number | null;
   overall_confidence: AiConfidence | null;
   review_notes: string[];
   needs_clarification: boolean;
@@ -48,6 +51,7 @@ const modelItemSchema = z.object({
   portion_description: z.string().catch(''),
   estimated_weight_g: z.number().nullable().catch(null),
   protein_g: z.number().catch(Number.NaN),
+  calories_kcal: z.number().nullable().catch(null),
   confidence: aiConfidenceSchema.nullable().catch(null),
   uncertainty_reasons: z.array(z.unknown()).catch([]),
 });
@@ -55,6 +59,7 @@ const modelItemSchema = z.object({
 const modelOutputSchema = z.object({
   is_food: z.boolean(),
   items: z.array(z.unknown()).catch([]),
+  total_calories_kcal: z.number().nullable().catch(null),
   review_notes: z.union([z.array(z.unknown()), z.string()]).catch([]),
   needs_clarification: z.boolean().catch(false),
   clarification_question: z.string().nullable().catch(null),
@@ -104,9 +109,22 @@ function normalizeItem(raw: unknown): AiEstimateItem | null {
     portion_description: item.portion_description.trim().slice(0, 120),
     estimated_weight_g: weight !== null && Number.isFinite(weight) && weight > 0 ? Math.round(weight) : null,
     protein_g: Math.min(300, Math.round(item.protein_g)),
+    calories_kcal: sanitizeCalories(item.calories_kcal),
     confidence: item.confidence,
     uncertainty_reasons: reasons,
   };
+}
+
+function sanitizeCalories(value: number | null): number | null {
+  if (value == null || !Number.isFinite(value) || value < 0) return null;
+  return Math.round(value);
+}
+
+function mealCalories(raw: number | null, items: AiEstimateItem[]): number | null {
+  const fromMeal = sanitizeCalories(raw);
+  if (fromMeal != null) return fromMeal;
+  if (!items.length || items.some(item => item.calories_kcal == null)) return null;
+  return items.reduce((sum, item) => sum + (item.calories_kcal ?? 0), 0);
 }
 
 function normalizeNotes(raw: unknown[] | string): string[] {
@@ -140,6 +158,7 @@ export function normalizeAiEstimate(raw: unknown): AiEstimate | null {
       is_food: false,
       items: [],
       total_protein_g: 0,
+      total_calories_kcal: null,
       overall_confidence: null,
       review_notes: [],
       needs_clarification: needsClarification,
@@ -155,9 +174,19 @@ export function normalizeAiEstimate(raw: unknown): AiEstimate | null {
     is_food: true,
     items,
     total_protein_g: items.reduce((sum, i) => sum + i.protein_g, 0),
+    total_calories_kcal: mealCalories(out.total_calories_kcal, items),
     overall_confidence: computeOverallConfidence(items),
     review_notes: normalizeNotes(out.review_notes),
     needs_clarification: needsClarification,
     clarification_question: question,
+  };
+}
+
+/** Drops calorie estimates when the caller did not ask for them. */
+export function stripEstimateCalories(estimate: AiEstimate): AiEstimate {
+  return {
+    ...estimate,
+    total_calories_kcal: null,
+    items: estimate.items.map(item => ({ ...item, calories_kcal: null })),
   };
 }

@@ -6,26 +6,33 @@ import { initialAppData, setState, useAppStore } from '../state/appStore';
 
 declare const window: { location: { href: string }; history: { replaceState(data: null, unused: string, url: string): void } };
 
-const DEMO_WEEK: [number, string, number][] = [
-  [-6, 'Greek yogurt', 150],
-  [-5, 'Chicken bowl', 120],
-  [-4, 'Protein shake', 160],
-  [-2, 'Salmon dinner', 145],
-  [-1, 'Turkey wrap', 110],
-];
+const DEMO_MEALS = [
+  { name: 'Chicken burrito bowl', grams: 44 },
+  { name: 'Protein shake', grams: 30 },
+  { name: 'Greek yogurt', grams: 18 },
+  { name: 'Salmon dinner', grams: 42 },
+] as const;
 
-/** Debug-only: `jota://dev/seed` creates a demo profile and week; `jota://dev/reset` wipes local data. */
+/** Debug-only: `jota://dev/seed` creates a demo profile and history; `jota://dev/reset` wipes local data. */
 function seed(): void {
   useAppStore.setState(initialAppData(), true);
   setOnboardingGoal('build_muscle');
   setOnboardingWeight(180, 'lb');
   completeOnboarding({ min: 125, max: 180 }, false);
   const today = toLocalDate(new Date());
-  for (const [offset, name, grams] of DEMO_WEEK) {
-    quickAdd({ grams, name, date: addDays(today, offset) });
+  for (let daysAgo = 28; daysAgo >= 1; daysAgo--) {
+    if (daysAgo === 4 || daysAgo === 11 || daysAgo === 19) continue;
+    const date = addDays(today, -daysAgo);
+    const weekend = [0, 6].includes(new Date(`${date}T12:00:00`).getDay());
+    const staple = DEMO_MEALS[daysAgo % DEMO_MEALS.length]!;
+    quickAdd({ grams: weekend ? 38 : staple.grams + 90, name: staple.name, date });
+    if (!weekend || daysAgo % 2 === 0) {
+      const extra = DEMO_MEALS[(daysAgo + 1) % DEMO_MEALS.length]!;
+      quickAdd({ grams: extra.grams, name: extra.name, date });
+    }
   }
   quickAdd({ grams: 32, name: 'Eggs and toast', date: today });
-  quickAdd({ grams: 54, name: 'Chicken salad', date: today });
+  quickAdd({ grams: 54, name: 'Chicken burrito bowl', date: today });
   setState(s => ({ flags: { ...s.flags, devBypassPaywall: true, notificationPromptShown: true } }));
 }
 

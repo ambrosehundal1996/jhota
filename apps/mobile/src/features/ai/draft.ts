@@ -54,6 +54,7 @@ export function startDraft(photoUri: string, date: LocalDate): void {
       analysisId: null,
       rawItems: null,
       rawTotal: null,
+      calories: null,
       items: [],
       overallConfidence: null,
       reviewNotes: [],
@@ -65,6 +66,8 @@ export function startDraft(photoUri: string, date: LocalDate): void {
 }
 
 export const setDraftContext = (context: string) => patchDraft({ context });
+
+export const setDraftCalories = (calories: number | null) => patchDraft({ calories });
 
 function toDraftItems(estimate: AiEstimate): AiDraftItem[] {
   return estimate.items.map(item => ({
@@ -121,7 +124,8 @@ export async function runAnalysis(): Promise<void> {
       patchDraft({ storagePath });
     }
     patchDraft({ status: 'analyzing', error: null });
-    const { analysisId, estimate } = await analyzeMealPhoto(storagePath, context, signal);
+    const includeCalories = getState().profile?.show_calories === true;
+    const { analysisId, estimate } = await analyzeMealPhoto(storagePath, context, signal, includeCalories);
     if (isStale(run)) return;
     if (previousAnalysisId && previousAnalysisId !== analysisId) {
       enqueueUpdate('ai_photo_analyses', previousAnalysisId, { status: 'discarded' });
@@ -131,6 +135,7 @@ export async function runAnalysis(): Promise<void> {
       analyzedContext: context,
       rawItems: estimate.items.map(i => ({ name: i.name, protein_g: i.protein_g })),
       rawTotal: estimate.total_protein_g,
+      calories: includeCalories ? estimate.total_calories_kcal : null,
       items: toDraftItems(estimate),
       overallConfidence: estimate.overall_confidence,
       reviewNotes: estimate.review_notes,
@@ -301,7 +306,7 @@ export function confirmDraft(): FoodLog[] {
         serving_description: items.length === 1 ? items[0]!.portion : `${items.length} items`,
         serving_grams: null,
         protein_g: total,
-        calories: null,
+        calories: getState().profile?.show_calories === true ? draft.calories : null,
         carbs_g: null,
         fat_g: null,
         external_provider: null,

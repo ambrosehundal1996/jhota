@@ -11,6 +11,8 @@ struct ProteinActivityAttributes: ActivityAttributes {
     var goalMin: Int
     var goalMax: Int
     var draftGrams: Int?
+    var showCalories: Bool? = nil
+    var calories: Int? = nil
 
     var progress: Double {
       guard goalMin > 0 else { return 0 }

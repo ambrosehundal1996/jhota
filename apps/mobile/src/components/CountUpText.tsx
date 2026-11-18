@@ -6,13 +6,15 @@ import { AppText, type AppTextProps } from './AppText';
 interface Props extends Omit<AppTextProps, 'children'> {
   value: number;
   duration?: number;
+  /** First paint starts here, then counts to `value`. Later updates continue from the current number. */
+  from?: number;
 }
 
 /** Counts from the previous value to `value` over ~500ms. Jumps when Reduce Motion is on. */
-export function CountUpText({ value, duration = 500, ...text }: Props) {
+export function CountUpText({ value, duration = 500, from, ...text }: Props) {
   const reduceMotion = useReduceMotion();
-  const animated = useSharedValue(value);
-  const [shown, setShown] = useState(Math.round(value));
+  const animated = useSharedValue(from ?? value);
+  const [shown, setShown] = useState(Math.round(from ?? value));
 
   useEffect(() => {
     if (reduceMotion) {
