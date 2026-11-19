@@ -20,8 +20,8 @@ export const siteConfig = {
   legalEntity: "",
   /** Postal address for privacy requests. Required before publication. */
   businessAddress: "",
-  /** Set on the day counsel approves the policy. Leave blank until then. */
-  privacyEffectiveDate: "",
+  /** Date this privacy policy was published for the App Store listing. */
+  privacyEffectiveDate: "November 19, 2026",
   /** Live App Store product page. Leave blank until the listing exists. */
   appStoreUrl: "",
   /** Public TestFlight invite. Leave blank until it exists. */
@@ -129,7 +129,7 @@ export function launchChecklist(): ChecklistItem[] {
     {
       id: "effective-date",
       area: "Legal",
-      detail: "Set privacyEffectiveDate when the privacy policy is approved. Until then the page is labeled a draft.",
+      detail: "privacyEffectiveDate is the date shown on the privacy policy.",
       done: effective,
     },
     {

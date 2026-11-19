@@ -106,7 +106,7 @@ export function FoodsPanel({ today, totals, logs, recents }: Props) {
         </View>
       )}
 
-      {rows.length ? (
+      {rows.length > 1 ? (
         <View style={styles.section}>
           <SegmentedControl options={SORTS} value={sort} onChange={setSort} accessibilityLabel="Food ranking" />
           {preview.map(row => (

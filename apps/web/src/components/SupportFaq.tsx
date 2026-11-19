@@ -55,8 +55,8 @@ export function SupportFaq() {
             <p>
               App Store subscriptions are billed by Apple. Open your Apple ID subscriptions at{" "}
               <a href={siteConfig.subscription.manageUrl}>apps.apple.com/account/subscriptions</a>, or in the iPhone
-              Settings app under your name, then Subscriptions. The version of JOTA you have may not show a subscription
-              at all. The example configuration ships with the paywall turned off.
+              Settings app under your name, then Subscriptions. If the app never shows a purchase screen, you are not
+              being charged.
             </p>
           ),
         },
@@ -64,10 +64,8 @@ export function SupportFaq() {
           question: "How does the free trial work?",
           answer: (
             <p>
-              A {siteConfig.subscription.trialDays}-day introductory offer is the planned App Store setup for monthly and
-              annual plans. Apple shows the price and the trial, if one is offered to your Apple ID, before you confirm.
-              This site does not list a price, because the app does not hard-code one. If you never see a purchase
-              screen, you are not in a trial.
+              If a plan includes a free trial, Apple shows the length and the price before you confirm, and Apple decides
+              whether your Apple ID is eligible. If you never see a purchase screen, you are not in a trial.
             </p>
           ),
         },
@@ -75,9 +73,8 @@ export function SupportFaq() {
           question: "How do I delete my account?",
           answer: (
             <p>
-              There is no delete button in the app yet. Read the <Link href="/delete-account">delete account</Link> page
-              and email {siteConfig.supportEmail} to ask. Canceling an Apple subscription is a separate step and does not
-              erase the account.
+              Email {siteConfig.supportEmail} from the <Link href="/delete-account">delete account</Link> page and ask
+              us to delete it. Deleting the app, or canceling an Apple subscription, does not erase the account.
             </p>
           ),
         },

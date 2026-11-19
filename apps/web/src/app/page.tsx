@@ -65,7 +65,10 @@ export default function HomePage() {
           </span>
         </h1>
         <div className="hero-copy">
-          <p className="lede">Track your protein in seconds. Build consistency around a goal that works for you.</p>
+          <p className="lede">
+            Photograph a meal, confirm the protein, and aim for a daily range. JOTA is a tracking tool, not medical
+            advice.
+          </p>
           <div className="cta-row">
             <DownloadCta showNote />
             <a className="btn btn-line" href="#how">
@@ -90,10 +93,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-      <p className="wrap figure-caption" style={{ marginTop: "-1rem" }}>
-        A rendering of the Jota today screen. The grams are an example.
-      </p>
-
       <section className="wrap section rise">
         <h2 className="section-title">
           <span>Protein tracking</span>
@@ -120,9 +119,13 @@ export default function HomePage() {
           <div className="feature-copy">
             <p className="eyebrow">Less logging. More living.</p>
             <h2>Snap it. Log it.</h2>
-            <p>Take a photo of your meal and let JOTA estimate the protein. No endless ingredient searches.</p>
+            <p>
+              Take a photo of your meal. JOTA estimates the protein from what it can see, then you review the number
+              before it is saved. Search, a barcode, or a quick add works when you already know the amount.
+            </p>
             <p className="feature-note">
-              The number is an estimate. You review it, and you can change it, before it is logged.
+              Estimates can be off. Portion size, hidden ingredients, and the photo itself all change the result. You
+              can edit any line, or throw the estimate out and enter your own number.
             </p>
           </div>
           <div className="feature-stage">
@@ -140,7 +143,6 @@ export default function HomePage() {
             </div>
           </div>
         </div>
-        <p className="figure-caption">A rendering of the review screen, using example portions. Not a lab measurement.</p>
       </section>
 
       <section className="band">
@@ -151,7 +153,10 @@ export default function HomePage() {
               <br />
               you stand.
             </h2>
-            <p>See your daily protein progress without having to remember every meal or calculate the numbers yourself.</p>
+            <p>
+              Each log adds to today’s total. The day is a success when you reach the low end of your range. Going past
+              the top of the range still counts.
+            </p>
           </div>
           <figure className="progress-figure">
             <p className="progress-kicker">Protein consumed today</p>
@@ -161,9 +166,7 @@ export default function HomePage() {
             <p className="progress-meta">Your daily range: 110–130g</p>
             <RangeBar total={118} min={110} max={130} labels />
             <p className="progress-status">You’re in your protein range.</p>
-            <figcaption className="figure-caption">
-              Example of the daily progress view. Reaching the low end of the range counts.
-            </figcaption>
+            <figcaption className="figure-caption">Reaching the low end of your range completes the day.</figcaption>
           </figure>
         </div>
       </section>
@@ -171,7 +174,10 @@ export default function HomePage() {
       <section className="wrap section rise">
         <div className="feature-copy">
           <h2 className="wide">Your goal is a range. Not a rigid number.</h2>
-          <p className="section-copy">Work toward a personalized daily protein range that you can adjust as your routine changes.</p>
+          <p className="section-copy">
+            Set a range for building muscle, losing fat, maintaining, or simply eating more protein. Change it from
+            your profile when your routine changes. The minimum is the line that counts.
+          </p>
         </div>
         <div className="range-panel">
           <div>

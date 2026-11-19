@@ -175,6 +175,7 @@ export function OverviewPanel({
             </AppText>
           </View>
           <View
+            accessible
             style={styles.dots}
             accessibilityLabel={summary.days
               .map(day => `${formatShortDay(day.date)} ${day.reached ? 'goal reached' : day.tracked ? 'logged' : 'not logged'}`)

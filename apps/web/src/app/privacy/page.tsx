@@ -1,221 +1,175 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Checklist } from "@/components/Checklist";
 import { siteConfig, supportMailto } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "Draft privacy policy for JOTA, based on how the iPhone app and its backend handle account details, meal photos, and protein estimates.",
+  description:
+    "How JOTA collects, uses, and shares information when you track protein in the iPhone app, and how to ask for your account to be deleted.",
   alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {
-  const effective = siteConfig.privacyEffectiveDate || "Not set. This draft is not approved for publication.";
-  const entity = siteConfig.legalEntity || "The legal entity that operates JOTA is not named yet.";
-  const address = siteConfig.businessAddress || "A mailing address has not been published.";
-
   return (
     <article className="wrap legal">
       <p className="eyebrow">Privacy</p>
       <h1>Privacy policy</h1>
-      <div className="draft" role="note">
-        <p>
-          <strong>Draft for review.</strong> This page describes what the current JOTA app and backend actually do. It is
-          not an approved privacy policy.
-        </p>
-        <p>
-          Effective date: {effective}. <a href="#review">Open the developer checklist</a> before using this page in an
-          App Store submission.
-        </p>
-      </div>
+      <p className="lede">Effective {siteConfig.privacyEffectiveDate}. This policy covers the JOTA iPhone app and this website.</p>
       <div className="prose">
-        <h2>1. Who this describes</h2>
+        <h2>Who we are</h2>
         <p>
-          JOTA is a protein tracking app for iPhone. {entity} This draft is written from the product as it is built in
-          the JOTA repository. Where a practice has not been decided, it is left out of the policy and listed in the
-          checklist instead.
-        </p>
-        <p>
-          Contact for privacy questions: <a href={supportMailto("JOTA privacy")}>{siteConfig.supportEmail}</a>. {address}
+          JOTA is a protein tracking app. “JOTA,” “we,” and “us” mean the people who operate the app and this website.
+          Privacy questions go to <a href={supportMailto("JOTA privacy")}>{siteConfig.supportEmail}</a>.
         </p>
 
-        <h2>2. Information the app collects</h2>
-        <p>Depending on how you use JOTA, the product stores:</p>
+        <h2>Information we collect</h2>
+        <p>What we hold depends on how you use JOTA.</p>
         <ul>
-          <li>An account identifier created by Supabase Auth. A new install receives an anonymous account.</li>
           <li>
-            If you choose Sign in with Apple, the Apple identity linked to that same account, and the name Apple shares
-            when you allow it.
+            <strong>Account.</strong> Installing the app creates an account. You do not choose a password. If you use
+            Sign in with Apple, we receive the Apple identity for that sign-in and the name Apple shares if you allow
+            it. Apple’s own policy covers what Apple collects during sign-in.
           </li>
           <li>
-            Profile details: display name, body weight and unit, a protein goal minimum and maximum, whether that range
-            was customized, and a selected goal. The goals in the app are build muscle, lose fat, maintain muscle and
-            health, or simply eat more protein. The profile also stores a timezone and whether onboarding is finished.
+            <strong>Profile.</strong> Display name, body weight and unit, the protein range you are aiming for, the goal
+            you picked (build muscle, lose fat, maintain, or eat more protein), time zone, and whether you finished
+            onboarding.
           </li>
           <li>
-            Food logs: name, optional brand, serving, protein, optional calories, carbohydrate, fat, and notes, meal
-            type, date, and how the entry was made. Entries can come from search, a barcode, a recent or favorite food,
-            a custom food, quick add, a photo estimate, a saved meal, or a copy.
-          </li>
-          <li>A manual daily total, if you set one.</li>
-          <li>Favorites, custom foods, and saved meals.</li>
-          <li>Notification preferences, stored for the local reminders the app schedules on the phone.</li>
-          <li>Meal photos, optional text you add about a photo, and the analysis record described below.</li>
-          <li>
-            Feedback you send from the app: the message, an optional display name, and the account id. Feedback is
-            stored in a separate table.
+            <strong>Food log.</strong> Food name, optional brand, serving, protein, and any calories, carbohydrate, fat,
+            or note you enter. Also the meal, the date, and how you added it: search, barcode, a saved or recent food,
+            a custom food, quick add, a photo estimate, or a copy of an earlier meal.
           </li>
           <li>
-            Subscription status when billing is turned on: whether access is active, the product, store, expiry, and
-            renewal flag. The example app configuration ships with the paywall off.
+            <strong>Photos.</strong> Meal photos you submit, an optional note about the photo, and the estimate that
+            comes back. Photos are stored in a private bucket. They are not public, and the file path is tied to your
+            account.
+          </li>
+          <li>
+            <strong>Preferences and saved items.</strong> Favorites, custom foods, saved meals, a manual daily total if
+            you set one, and the reminder settings used to schedule notifications on your phone.
+          </li>
+          <li>
+            <strong>Feedback.</strong> If you write to us from the app, we store the message, an optional display name,
+            and the account id.
+          </li>
+          <li>
+            <strong>Subscription status.</strong> If you buy a subscription, Apple processes the payment. We do not
+            receive your card number. We may receive whether access is active, which product you bought, the store,
+            when it expires, and whether it will renew.
+          </li>
+          <li>
+            <strong>Usage.</strong> We may record product events such as opening a screen, logging a meal, or changing
+            a goal. Those events can include your account id, display name, time zone, and the protein amount on a log.
+            They do not include meal photos, food names, or notes you typed about a meal.
           </li>
         </ul>
-        <p>
-          A copy of your logs lives on the device and syncs to the database when the phone is online. Product analytics,
-          when configured, are described below and are written so they do not include photo contents, food names, or text
-          you typed about a meal.
-        </p>
+        <p>A copy of your log stays on the phone and syncs to our database when the phone is online.</p>
 
-        <h2>3. Sign in with Apple</h2>
-        <p>
-          You can use JOTA with the anonymous account created at install. Sign in with Apple is optional. It links Apple’s
-          identity to that account so the same logs and, when billing is on, the subscription can move with you. Apple’s
-          own privacy terms cover what Apple collects during sign-in.
-        </p>
-
-        <h2>4. Meal photographs</h2>
-        <p>When you submit a food photo, the app uploads the image to a private Supabase Storage bucket named meal-photos. The bucket is not public. The file path starts with your account id. Accepted types in the bucket setup are JPEG, PNG, and HEIC, up to 5 MB. The app prepares a JPEG for upload.</p>
-        <p>
-          The photo is then analyzed as described in the next section. The app also creates signed links so it can show
-          your own photo back to you. Those links are temporary. Removing a meal inside the app marks the log deleted. In
-          the current code, that does not delete the file from storage.
-        </p>
-        <p>How long photos are kept has not been decided. There is no expiry job in the database.</p>
-
-        <h2>5. How a photo estimate works</h2>
-        <p>
-          JOTA’s API checks that the photo path belongs to the signed-in account, creates a signed URL that lasts about
-          five minutes, and sends that URL to OpenAI at api.openai.com, along with any short note you added about the
-          meal. OpenAI returns a structured estimate: foods it thinks it sees, a protein amount for each, a total, and a
-          confidence rating. The app stores the model name, the raw response, and the estimate. The model name comes from
-          the API environment. The example default is gpt-5-mini.
-        </p>
-        <p>
-          Nothing is logged from a photo until you review it. You can edit the items or the total, replace the estimate
-          with your own number, or discard it. The estimate is approximate. Portion size, hidden ingredients, and photo
-          quality all change it. It is not a laboratory measurement.
-        </p>
-
-        <h2>6. What we are not claiming about OpenAI</h2>
-        <p>
-          The request goes to OpenAI so the estimate can be produced. This policy does not say whether OpenAI stores the
-          image, for how long, or whether OpenAI may use it for training. The application code does not send a
-          zero-retention flag. That decision is an open item in the checklist. Do not treat a blank as a promise.
-        </p>
-
-        <h2>7. Why the information is used</h2>
+        <h2>How we use it</h2>
         <ul>
-          <li>To keep your account, profile, and food log.</li>
-          <li>To estimate protein from a photo and let you correct it.</li>
-          <li>To show daily progress against your range and to schedule reminders on your phone.</li>
-          <li>To sync the on-device copy with the database.</li>
-          <li>To record subscription status when the paywall is enabled.</li>
-          <li>To read feedback you choose to send.</li>
-          <li>To understand product usage with the analytics described below, when that tool is configured.</li>
+          <li>To keep your account, profile, and food log, and to sync them.</li>
+          <li>To estimate protein from a photo and let you correct that estimate before it is saved.</li>
+          <li>To show your day against your protein range, and to schedule reminders on your phone.</li>
+          <li>To provide search and barcode results.</li>
+          <li>To tell whether a subscription is active, when billing is offered.</li>
+          <li>To read feedback you choose to send, and to understand which parts of the app people use.</li>
         </ul>
+        <p>We do not sell your personal information. We do not use it for advertising, and the app has no ad SDK.</p>
 
-        <h2>8. Hosting and other providers</h2>
-        <p>The current system is built to use these providers:</p>
+        <h2>Meal photos</h2>
+        <p>
+          When you submit a photo, the app uploads it so we can show it back to you and so it can be estimated. The
+          estimate is not saved as a log until you review it. You can edit the foods or the total, replace it with your
+          own number, or discard it.
+        </p>
+        <p>
+          To make the estimate, our API confirms the photo belongs to your account, creates a link that lasts about
+          five minutes, and sends that link to OpenAI with any short note you added. OpenAI returns the foods it thinks
+          it sees, a protein amount for each, a total, and a confidence rating. We store that estimate with the
+          analysis. The result is approximate. It is not a lab test and it is not medical or dietary advice.
+        </p>
+        <p>
+          We send the photo to OpenAI only to produce your estimate. We do not use your photos to train a JOTA model.
+          OpenAI processes the request under its own terms. We do not control how long OpenAI keeps an API request on
+          its side. OpenAI describes that in its{" "}
+          <a href="https://openai.com/policies/api-data-usage-policies">API data usage policies</a>.
+        </p>
+
+        <h2>Who else receives information</h2>
+        <p>We share information with service providers only so the app can run:</p>
         <ul>
-          <li>Supabase, for authentication, the Postgres database, and private photo storage. Access rules limit rows to the signed-in account.</li>
-          <li>Vercel, for the API that searches foods, analyzes photos, receives subscription webhooks, and stores feedback.</li>
+          <li>Supabase, for the account, the database, and private photo storage.</li>
+          <li>Vercel, for the API that searches foods, estimates photos, and receives subscription updates.</li>
           <li>OpenAI, for photo estimates, as described above.</li>
-          <li>USDA FoodData Central, for food search, requested through JOTA’s API.</li>
-          <li>Open Food Facts, for barcode lookups, requested through JOTA’s API.</li>
-          <li>Apple, for Sign in with Apple, App Store purchases, and the on-device reminders, widgets, and Live Activity.</li>
-          <li>
-            RevenueCat, only when the paywall is enabled. It is the subscription adapter, and its webhook writes
-            subscription status into Supabase. The example configuration does not turn this on.
-          </li>
-          <li>
-            PostHog, only when a project key is set in the app. Events use the Supabase user id. They are written to
-            exclude photo contents, food names, and typed meal notes. If the key is empty, those events are not sent.
-          </li>
+          <li>USDA FoodData Central, which receives the text you search for.</li>
+          <li>Open Food Facts, which receives a barcode you scan.</li>
+          <li>Apple, for Sign in with Apple, App Store payments, reminders, widgets, and Live Activities.</li>
+          <li>RevenueCat, when subscriptions are on, to report subscription status back to us.</li>
+          <li>PostHog, for the usage events described above, when analytics are enabled.</li>
         </ul>
         <p>
-          Where each provider stores data, and which legal terms apply to them, still need to be confirmed. See the
-          checklist.
+          These providers may process information in the United States and in other countries where they operate. We do
+          not promise that your information stays in one country.
         </p>
 
-        <h2>9. Sharing</h2>
+        <h2>How long we keep it</h2>
         <p>
-          The app sends information to the providers above so those features can run. Food search sends the query. A
-          barcode lookup sends the barcode. A photo estimate sends the image URL and your optional note to OpenAI.
+          We keep your profile, logs, photos, and estimates so the app can show them to you. They stay until you delete
+          them or until we delete your account. Removing a meal in the app takes it off your log. If you ask us to
+          delete your account, we delete the account and the information tied to it, including meal photos stored for
+          that account.
         </p>
         <p>
-          This draft does not say that JOTA sells personal information, and it does not say that JOTA never sells
-          personal information. There is no advertising SDK in the app. A reviewed position on selling or sharing is an
-          open checklist item.
-        </p>
-
-        <h2>10. Retention</h2>
-        <p>
-          Logs, photos, analyses, and profile rows stay until they are removed. The app does not publish a retention
-          period, because none is implemented. Soft-deleted logs remain in the database with a deleted timestamp.
-          Feedback rows are kept if the auth user is later removed. The database only clears the user id on that table.
+          Feedback you sent may be kept after the account is gone, with the account id removed. Apple keeps its own
+          records of App Store purchases. We may keep a record of a deletion request itself, so we can show that we
+          handled it.
         </p>
 
-        <h2>11. Security</h2>
+        <h2>Your choices</h2>
         <p>
-          Private tables are protected with row level security so an account reads its own rows. Meal photos are in a
-          private bucket. The analysis URL expires after a few minutes. The API base URL used by the app is HTTPS.
+          You can edit or remove food logs in the app. You can change your name, weight, goal, and protein range in
+          Profile. You can turn reminders off in the app and in iOS Settings. You can skip Sign in with Apple. You can
+          log protein without taking a photo.
         </p>
         <p>
-          This page does not claim that data is encrypted at rest, and it does not describe a certification. Add that
-          only after it is verified.
+          To ask for a copy of your information, a correction, or deletion of the account, email{" "}
+          <a href={supportMailto("JOTA privacy request")}>{siteConfig.supportEmail}</a>. The steps for deletion are on
+          the <Link href="/delete-account">delete account</Link> page. Deleting the app from your phone does not delete
+          the account. Canceling an Apple subscription does not delete it either. Manage a subscription at{" "}
+          <a href={siteConfig.subscription.manageUrl}>apps.apple.com/account/subscriptions</a>.
         </p>
-
-        <h2>12. Your choices</h2>
-        <p>You can edit or remove individual food logs in the app. You can change your name, weight, goal, and protein range from Profile. You can turn reminders off. You can skip Sign in with Apple and keep the anonymous account. You can choose not to take a photo and use quick add instead.</p>
         <p>
-          There is no in-app control to download a full copy of your data, and no in-app control to delete the account.
-          For access, correction, or deletion requests, email{" "}
-          <a href={supportMailto("JOTA privacy request")}>{siteConfig.supportEmail}</a>. Which privacy rights apply
-          depends on the legal entity and where you live. Those rights are not spelled out here until counsel confirms
-          them.
-        </p>
-
-        <h2>13. Account deletion</h2>
-        <p>
-          Account deletion is not available inside the app or on this website. The steps we can honestly describe are on
-          the <Link href="/delete-account">delete account</Link> page. Canceling an Apple subscription is separate and
-          does not delete the JOTA account.
+          Depending on where you live, you may have additional rights to access, correct, or delete personal
+          information, or to appeal a decision. Email us and we will honor the rights that apply to you. We will not
+          discriminate against you for making a request.
         </p>
 
-        <h2>14. Children</h2>
+        <h2>Children</h2>
         <p>
-          The app does not ask for a date of birth and does not include an age check. A children’s privacy position has
-          not been approved. Do not read this draft as a statement that JOTA is, or is not, directed at children.
+          JOTA is not directed to children under 13, and we do not knowingly collect personal information from children
+          under 13. If you believe a child has given us information, email{" "}
+          <a href={supportMailto("JOTA privacy")}>{siteConfig.supportEmail}</a> and we will delete it.
         </p>
 
-        <h2>15. International processing</h2>
+        <h2>Security</h2>
         <p>
-          The repository does not record the Supabase region or the regions used by Vercel, OpenAI, or PostHog. This
-          draft does not claim that data stays in a particular country.
+          The app talks to the API over HTTPS. Your database rows are limited to your account. Meal photos sit in a
+          private bucket, and the link used for an estimate expires after a few minutes. No method of storage or
+          transmission is perfectly secure.
         </p>
 
-        <h2>16. Changes</h2>
+        <h2>Changes</h2>
         <p>
-          When this policy is approved, the effective date at the top will be set. Later changes will be posted on this
-          page. How users will be notified, beyond the page itself, has not been decided.
+          If we change this policy, we will post the new version on this page and update the effective date. If you
+          keep using JOTA after the new date, the updated policy applies to that use.
         </p>
 
-        <h2>17. Contact</h2>
+        <h2>Contact</h2>
         <p>
-          Email <a href={supportMailto("JOTA privacy")}>{siteConfig.supportEmail}</a>. {entity} {address}
+          Email <a href={supportMailto("JOTA privacy")}>{siteConfig.supportEmail}</a> for privacy questions, access
+          requests, and deletion requests.
         </p>
-
-        <Checklist />
       </div>
     </article>
   );

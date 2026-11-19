@@ -94,20 +94,23 @@ export function ProgressScreen() {
   );
 
   useEffect(() => {
-    const { celebrateId, nextSeen } = acknowledgeMilestones(
-      board.completed.map(item => item.id),
-      celebrated ?? null,
-    );
-    const seenKey = (celebrated ?? []).join('|');
-    if (celebrated === null || (nextSeen && nextSeen.join('|') !== seenKey)) {
-      setState(s => ({ flags: { ...s.flags, celebratedMilestoneIds: nextSeen ?? s.flags.celebratedMilestoneIds } }));
+    const ids = board.completed.map(item => item.id);
+    if (celebrated === null) {
+      setState(s => ({
+        flags: { ...s.flags, celebratedMilestoneIds: recorded >= 3 ? ids : [] },
+      }));
+      return;
+    }
+    const { celebrateId, nextSeen } = acknowledgeMilestones(ids, celebrated);
+    if (nextSeen && nextSeen.join('|') !== celebrated.join('|')) {
+      setState(s => ({ flags: { ...s.flags, celebratedMilestoneIds: nextSeen } }));
     }
     if (celebrateId && handled.current !== celebrateId) {
       handled.current = celebrateId;
       setCelebrationId(celebrateId);
       haptic('success');
     }
-  }, [board, celebrated]);
+  }, [board, celebrated, recorded]);
 
   useEffect(() => {
     if (!celebrationId) return;
