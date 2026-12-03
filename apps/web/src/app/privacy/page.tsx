@@ -18,8 +18,9 @@ export default function PrivacyPage() {
       <div className="prose">
         <h2>Who we are</h2>
         <p>
-          JOTA is a protein tracking app. “JOTA,” “we,” and “us” mean the people who operate the app and this website.
-          Privacy questions go to <a href={supportMailto("JOTA privacy")}>{siteConfig.supportEmail}</a>.
+          JOTA is a protein tracking app for iPhone. In this policy, “JOTA,” “we,” and “us” mean the operator of
+          that app and of this website. Privacy questions go to{" "}
+          <a href={supportMailto("JOTA privacy")}>{siteConfig.supportEmail}</a>.
         </p>
 
         <h2>Information we collect</h2>
@@ -33,7 +34,7 @@ export default function PrivacyPage() {
           <li>
             <strong>Profile.</strong> Display name, body weight and unit, the protein range you are aiming for, the goal
             you picked (build muscle, lose fat, maintain, or eat more protein), time zone, and whether you finished
-            onboarding.
+            setting up the app.
           </li>
           <li>
             <strong>Food log.</strong> Food name, optional brand, serving, protein, and any calories, carbohydrate, fat,
@@ -42,8 +43,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Photos.</strong> Meal photos you submit, an optional note about the photo, and the estimate that
-            comes back. Photos are stored in a private bucket. They are not public, and the file path is tied to your
-            account.
+            comes back. Photos are stored privately for your account and are not publicly accessible.
           </li>
           <li>
             <strong>Preferences and saved items.</strong> Favorites, custom foods, saved meals, a manual daily total if
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Feedback.</strong> If you write to us from the app, we store the message, an optional display name,
-            and the account id.
+            and an identifier for your account.
           </li>
           <li>
             <strong>Subscription status.</strong> If you buy a subscription, Apple processes the payment. We do not
@@ -59,9 +59,10 @@ export default function PrivacyPage() {
             when it expires, and whether it will renew.
           </li>
           <li>
-            <strong>Usage.</strong> We may record product events such as opening a screen, logging a meal, or changing
-            a goal. Those events can include your account id, display name, time zone, and the protein amount on a log.
-            They do not include meal photos, food names, or notes you typed about a meal.
+            <strong>Usage.</strong> If analytics are enabled in the app, we record events such as opening a screen,
+            logging a meal, or changing a goal. An event can include your account identifier, display name, time zone,
+            and the protein amount on a log. It does not include meal photos, food names, or notes you typed about a
+            meal. If analytics are not enabled, those events are not sent.
           </li>
         </ul>
         <p>A copy of your log stays on the phone and syncs to our database when the phone is online.</p>
@@ -72,10 +73,10 @@ export default function PrivacyPage() {
           <li>To estimate protein from a photo and let you correct that estimate before it is saved.</li>
           <li>To show your day against your protein range, and to schedule reminders on your phone.</li>
           <li>To provide search and barcode results.</li>
-          <li>To tell whether a subscription is active, when billing is offered.</li>
+          <li>To know whether an App Store subscription is active.</li>
           <li>To read feedback you choose to send, and to understand which parts of the app people use.</li>
         </ul>
-        <p>We do not sell your personal information. We do not use it for advertising, and the app has no ad SDK.</p>
+        <p>We do not sell your personal information, and we do not use it for advertising.</p>
 
         <h2>Meal photos</h2>
         <p>
@@ -105,12 +106,11 @@ export default function PrivacyPage() {
           <li>USDA FoodData Central, which receives the text you search for.</li>
           <li>Open Food Facts, which receives a barcode you scan.</li>
           <li>Apple, for Sign in with Apple, App Store payments, reminders, widgets, and Live Activities.</li>
-          <li>RevenueCat, when subscriptions are on, to report subscription status back to us.</li>
-          <li>PostHog, for the usage events described above, when analytics are enabled.</li>
+          <li>RevenueCat, if you subscribe, to tell us whether that subscription is active.</li>
+          <li>PostHog, for the usage events described above, if analytics are enabled.</li>
         </ul>
         <p>
-          These providers may process information in the United States and in other countries where they operate. We do
-          not promise that your information stays in one country.
+          These providers may process information in the United States and in other countries where they operate.
         </p>
 
         <h2>How long we keep it</h2>
@@ -121,7 +121,7 @@ export default function PrivacyPage() {
           that account.
         </p>
         <p>
-          Feedback you sent may be kept after the account is gone, with the account id removed. Apple keeps its own
+          Feedback you sent may be kept after the account is gone, without your name or account identifier. Apple keeps its own
           records of App Store purchases. We may keep a record of a deletion request itself, so we can show that we
           handled it.
         </p>
@@ -154,9 +154,9 @@ export default function PrivacyPage() {
 
         <h2>Security</h2>
         <p>
-          The app talks to the API over HTTPS. Your database rows are limited to your account. Meal photos sit in a
-          private bucket, and the link used for an estimate expires after a few minutes. No method of storage or
-          transmission is perfectly secure.
+          The app connects to our service over HTTPS. Records in the database are limited so one account cannot read
+          another account’s information. Meal photos are stored privately, and the link used for an estimate expires
+          after a few minutes. No method of storage or transmission is perfectly secure.
         </p>
 
         <h2>Changes</h2>

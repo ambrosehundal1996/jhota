@@ -15,13 +15,13 @@ export const siteConfig = {
   description:
     "JOTA is a protein-first iPhone app. Photograph a meal, get a protein estimate you can edit, and aim for a daily range instead of one rigid number.",
   url: "https://jhota.vercel.app",
-  supportEmail: "support@jota.app",
+  supportEmail: "ambrosehundal0082@gmail.com",
   /** Operating company. Required before the legal pages are treated as final. */
   legalEntity: "",
   /** Postal address for privacy requests. Required before publication. */
   businessAddress: "",
   /** Date this privacy policy was published for the App Store listing. */
-  privacyEffectiveDate: "November 19, 2026",
+  privacyEffectiveDate: "December 3, 2026",
   /** Live App Store product page. Leave blank until the listing exists. */
   appStoreUrl: "",
   /** Public TestFlight invite. Leave blank until it exists. */

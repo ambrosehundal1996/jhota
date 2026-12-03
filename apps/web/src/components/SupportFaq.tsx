@@ -83,8 +83,7 @@ export function SupportFaq() {
           answer: (
             <p>
               Email <a href={supportMailto("JOTA bug")}>{siteConfig.supportEmail}</a> and include what you expected, what
-              happened, your iPhone model, and the JOTA version from the App Store or from Settings. We don’t promise a
-              response time.
+              happened, your iPhone model, and the JOTA version shown in the app.
             </p>
           ),
         },

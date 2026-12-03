@@ -2,11 +2,11 @@
 
 Source of truth for the open items: `src/config/site.ts` (`siteConfig` and `confirmed`). The privacy, terms, and account deletion pages render the same list. Do not fill a gap with a guess.
 
-The site is safe to deploy as a draft. Download buttons email `support@jota.app` until an App Store or TestFlight URL exists. Legal pages are labeled drafts.
+The site is safe to deploy as a draft. Download buttons email `ambrosehundal0082@gmail.com` until an App Store or TestFlight URL exists. Legal pages are labeled drafts.
 
 ## Contact and legal identity
 
-- [ ] Confirm `support@jota.app` receives mail. That is `SUPPORT_EMAIL` in `apps/mobile/.env.example`. The personal feedback address in the mobile env is not published on this site.
+- [ ] Confirm `ambrosehundal0082@gmail.com` receives mail. That is `SUPPORT_EMAIL` in `apps/mobile/.env.example`, and it is the address published on this site.
 - [ ] Set `legalEntity` to the operating company. The footer currently says “JOTA” because the field is empty.
 - [ ] Set `businessAddress`.
 - [ ] Have counsel review the privacy policy and terms. Then set `privacyEffectiveDate` and `confirmed.legalReviewComplete`.

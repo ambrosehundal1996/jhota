@@ -14,7 +14,7 @@ export const appConfig = {
   posthogHost: read('POSTHOG_HOST') || 'https://us.i.posthog.com',
   privacyUrl: read('PRIVACY_URL') || 'https://jhota.vercel.app/privacy',
   termsUrl: read('TERMS_URL') || 'https://jhota.vercel.app/terms',
-  supportEmail: read('SUPPORT_EMAIL') || 'support@jota.app',
+  supportEmail: read('SUPPORT_EMAIL') || 'ambrosehundal0082@gmail.com',
   feedbackEmail: read('FEEDBACK_EMAIL') || 'ambrosehundal0082@gmail.com',
 } as const;
 
