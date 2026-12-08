@@ -8,6 +8,8 @@ struct PendingQuickAdd: Codable {
   let grams: Int
   let date: String
   let loggedAt: String
+  let name: String?
+  let calories: Int?
 }
 
 /// App Group pending logs so Lock Screen / widget buttons can quick-add
@@ -16,6 +18,7 @@ enum WidgetQuickAdd {
   static let pendingKey = "pendingQuickAdds"
   static let lastLogAtKey = "quickAddLastLogAt"
   static let lastLogGramsKey = "quickAddLastLogGrams"
+  static let lastLogKeyKey = "quickAddLastLogKey"
   static let presets = [20, 30]
   static let debounce: TimeInterval = 0.45
 
@@ -23,14 +26,23 @@ enum WidgetQuickAdd {
     UserDefaults(suiteName: WidgetSnapshot.appGroup)
   }
 
-  /// One-tap log. Returns 0 when storage is missing or the tap is a bounce.
+  /// One-tap gram button. Returns 0 when storage is missing or the tap is a bounce.
   @discardableResult
   static func logGrams(_ grams: Int, now: Date = Date()) -> Int {
+    logFood(name: nil, grams: grams, calories: nil, now: now)
+  }
+
+  /// Logs a recent food or a plain gram amount. Returns 0 when storage is missing or the tap is a bounce.
+  @discardableResult
+  static func logFood(name: String?, grams: Int, calories: Int?, now: Date = Date()) -> Int {
     let amount = min(500, max(1, grams))
     guard let defaults else { return 0 }
+    let foodName = trimmedName(name)
+    let calorieValue = sanitizedCalories(calories)
+    let logKey = "\(foodName ?? "")|\(amount)"
     let lastAt = defaults.object(forKey: lastLogAtKey) as? TimeInterval
-    let lastGrams = defaults.object(forKey: lastLogGramsKey) as? Int
-    if let lastAt, lastGrams == amount, now.timeIntervalSince1970 - lastAt < debounce {
+    let lastKey = defaults.string(forKey: lastLogKeyKey)
+    if let lastAt, lastKey == logKey, now.timeIntervalSince1970 - lastAt < debounce {
       return 0
     }
 
@@ -40,21 +52,34 @@ enum WidgetQuickAdd {
       id: UUID().uuidString.lowercased(),
       grams: amount,
       date: WidgetSnapshot.localDate(now),
-      loggedAt: iso.string(from: now)
+      loggedAt: iso.string(from: now),
+      name: foodName,
+      calories: calorieValue
     )
     var queue = loadPending()
     queue.append(pending)
     savePending(queue)
     defaults.set(now.timeIntervalSince1970, forKey: lastLogAtKey)
     defaults.set(amount, forKey: lastLogGramsKey)
+    defaults.set(logKey, forKey: lastLogKeyKey)
 
     if var snapshot = WidgetSnapshot.load()?.resolved(for: now) {
-      snapshot = snapshot.applyingQuickAdd(amount, now: now)
+      snapshot = snapshot.applyingQuickAdd(amount, calories: calorieValue, now: now)
       snapshot.save()
       snapshot.pushLiveActivity()
     }
     WidgetCenter.shared.reloadAllTimelines()
     return amount
+  }
+
+  private static func trimmedName(_ name: String?) -> String? {
+    guard let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+    return String(trimmed.prefix(40))
+  }
+
+  private static func sanitizedCalories(_ calories: Int?) -> Int? {
+    guard let calories, calories >= 0, calories <= 20_000 else { return nil }
+    return calories
   }
 
   static func takePending() -> [PendingQuickAdd] {
@@ -107,4 +132,37 @@ struct LogQuickAddLiveIntent: LiveActivityIntent {
     return .result()
   }
 }
+
+struct LogRecentFoodLiveIntent: LiveActivityIntent {
+  static var title: LocalizedStringResource = "Log recent food"
+  static var openAppWhenRun = false
+
+  @Parameter(title: "Name")
+  var name: String
+
+  @Parameter(title: "Grams")
+  var grams: Int
+
+  /// Negative means the food has no calorie value.
+  @Parameter(title: "Calories")
+  var calories: Int
+
+  init() {
+    name = ""
+    grams = WidgetQuickAdd.presets[0]
+    calories = -1
+  }
+
+  init(name: String, grams: Int, calories: Int?) {
+    self.name = name
+    self.grams = grams
+    self.calories = calories ?? -1
+  }
+
+  func perform() async throws -> some IntentResult {
+    WidgetQuickAdd.logFood(name: name, grams: grams, calories: calories >= 0 ? calories : nil)
+    return .result()
+  }
+}
+
 

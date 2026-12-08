@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import { computeGoalStreak, loggedCaloriesCopy, sumLoggedCalories, type RecentFood } from '@jota/domain';
+import { adaptiveRangeCaption, computeGoalStreak, loggedCaloriesCopy, sumLoggedCalories, type RecentFood } from '@jota/domain';
 import React, { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
@@ -14,7 +14,7 @@ import {
   useIsOffline,
 } from '../../components';
 import { deleteFoodLog, relogRecent, removeDailyOverride, setDailyOverride, undoLogs } from '../../features/logging/actions';
-import { useDay, useRecents, useTotalsByDate } from '../../hooks/useAppData';
+import { useDay, useRangeForDate, useRecents, useTotalsByDate } from '../../hooks/useAppData';
 import { useLocalToday } from '../../hooks/useLocalToday';
 import { openLog } from '../../navigation/openLog';
 import { getState, setState, useAppStore } from '../../state/appStore';
@@ -31,6 +31,7 @@ export function TodayScreen() {
   const today = useLocalToday();
   const day = useDay(today);
   const totals = useTotalsByDate();
+  const rangeForDate = useRangeForDate();
   const recents = useRecents(10);
   const offline = useIsOffline();
   const showCalories = useAppStore(s => s.profile?.show_calories === true);
@@ -45,7 +46,10 @@ export function TodayScreen() {
     openLog(navigation, 'LogHome', { date: today, src: 'onboarding' });
   }, [navigation, today]);
 
-  const streak = useMemo(() => computeGoalStreak(totals, today, day.range.min), [totals, today, day.range.min]);
+  const streak = useMemo(
+    () => computeGoalStreak(totals, today, day.range.min, rangeForDate),
+    [totals, today, day.range.min, rangeForDate],
+  );
   const hasAnything = day.logs.length > 0 || !!day.override;
   const total = Math.round(day.total.total);
   const ctx = { date: today, src: 'today' as const };
@@ -93,6 +97,7 @@ export function TodayScreen() {
         source={day.total.source === 'override' ? 'override' : 'logged'}
         caloriesLine={calorieCopy?.line}
         caloriesCaption={calorieCopy?.caption}
+        adaptiveCaption={adaptiveRangeCaption(day.adaptive)}
       />
 
       <View style={styles.actions}>

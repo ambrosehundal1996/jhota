@@ -45,12 +45,12 @@ export function RangeScreen({ navigation }: OnboardingScreenProps<'Range'>) {
   const accept = () => {
     if (!valid) return;
     setPending({ range: { min: range.min, max: range.max }, isCustom });
-    navigation.navigate('Ready');
+    navigation.navigate('Calories');
   };
 
   return (
     <Screen keyboard footer={<Button label="Use this range" onPress={accept} disabled={!valid} testID="use-range" />}>
-      <StepHeader step={4} total={4} onBack={navigation.goBack} />
+      <StepHeader step={4} total={5} onBack={navigation.goBack} />
 
       <AppText
         accessibilityRole="header"

@@ -20,7 +20,7 @@ export function NameScreen({ navigation }: OnboardingScreenProps<'Name'>) {
 
   return (
     <Screen keyboard footer={<Button label="Continue" disabled={!valid} onPress={submit} testID="name-continue" />}>
-      <StepHeader step={1} total={4} onBack={navigation.goBack} />
+      <StepHeader step={1} total={5} onBack={navigation.goBack} />
       <AppText variant="title" accessibilityRole="header">
         What’s your name?
       </AppText>

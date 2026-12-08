@@ -17,6 +17,7 @@ export function DailyProteinProgress({
   source,
   caloriesLine,
   caloriesCaption,
+  adaptiveCaption,
 }: {
   total: number;
   range: ProteinRange;
@@ -24,6 +25,7 @@ export function DailyProteinProgress({
   source?: 'logged' | 'override';
   caloriesLine?: string | null;
   caloriesCaption?: string | null;
+  adaptiveCaption?: string | null;
 }) {
   const reduceMotion = useReduceMotion();
   const layout = useMemo(() => rangeBarLayout(total, range), [total, range]);
@@ -83,6 +85,11 @@ export function DailyProteinProgress({
         <AppText variant="body" tone="onHeroMuted" style={styles.goal}>
           Your daily range: {Math.round(range.min)}–{Math.round(range.max)}g
         </AppText>
+        {adaptiveCaption ? (
+          <AppText variant="caption" tone="lime" testID="today-adaptive">
+            {adaptiveCaption}
+          </AppText>
+        ) : null}
       </View>
 
       <View style={styles.barBlock}>

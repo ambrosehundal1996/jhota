@@ -1,14 +1,16 @@
-import { lastNDates, reminderFirstName, sumLoggedCalories, toLocalDate } from '@jota/domain';
+import { deriveRecentFoods, lastNDates, reminderFirstName, sumLoggedCalories, toLocalDate } from '@jota/domain';
 import { NativeModules, Platform } from 'react-native';
 import { ingestWidgetQuickAdd } from '../../features/logging/actions';
 import { getState } from '../../state/appStore';
-import { selectDay, selectTotalsByDate } from '../../state/selectors';
+import { selectDay, selectRangeForDate, selectTotalsByDate } from '../../state/selectors';
 
 interface PendingWidgetQuickAdd {
   id: string;
   grams: number;
   date: string;
   loggedAt: string;
+  name?: string | null;
+  calories?: number | null;
 }
 
 interface SharedWidgetStoreModule {
@@ -35,6 +37,10 @@ export interface WidgetSnapshot {
   showCalories: boolean;
   /** Rounded logged kcal sum, or null when none of today's meals have calorie info. */
   calories: number | null;
+  /** Daily calorie target, only when Show calories is on and a goal is set. */
+  calorieGoal: number | null;
+  /** Three most recent named foods, shown when calories are tracked. */
+  recents: { name: string; grams: number; calories: number | null }[];
 }
 
 export function buildWidgetSnapshot(now = new Date()): WidgetSnapshot {
@@ -42,8 +48,10 @@ export function buildWidgetSnapshot(now = new Date()): WidgetSnapshot {
   const today = toLocalDate(now);
   const day = selectDay(state, today);
   const totals = selectTotalsByDate(state);
+  const rangeForDate = selectRangeForDate(state);
   const showCalories = state.profile?.show_calories === true;
   const calorieSum = sumLoggedCalories(day.logs);
+  const calorieGoal = state.profile?.calorie_goal;
   return {
     version: 1,
     date: today,
@@ -56,11 +64,20 @@ export function buildWidgetSnapshot(now = new Date()): WidgetSnapshot {
     isOverride: day.total.source === 'override',
     week: lastNDates(today, 7).map(date => {
       const total = Math.round(totals[date] ?? 0);
-      return { date, total, reached: total >= day.range.min };
+      return { date, total, reached: total >= rangeForDate(date).min };
     }),
     updatedAt: now.toISOString(),
     showCalories,
     calories: showCalories && calorieSum.mealsWithCalories > 0 ? Math.round(calorieSum.total) : null,
+    calorieGoal: showCalories && calorieGoal != null ? Math.round(calorieGoal) : null,
+    recents: deriveRecentFoods(Object.values(state.logs), 8)
+      .map(food => ({
+        name: food.food_name.trim().slice(0, 40),
+        grams: Math.round(food.protein_g),
+        calories: food.calories == null || !Number.isFinite(food.calories) ? null : Math.round(food.calories),
+      }))
+      .filter(food => food.name.length > 0 && food.grams > 0 && food.grams <= 500)
+      .slice(0, 3),
   };
 }
 

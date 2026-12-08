@@ -160,9 +160,16 @@ struct SnapButton: View {
 struct QuickLogRow: View {
   var compact: Bool = false
   var liveActivity: Bool = false
+  var buttonHeight: CGFloat? = nil
+  var buttonFont: CGFloat? = nil
+  var buttonSpacing: CGFloat? = nil
+
+  private var height: CGFloat { buttonHeight ?? (compact ? 32 : 40) }
+  private var labelSize: CGFloat { buttonFont ?? (compact ? 12 : 13) }
+  private var spacing: CGFloat { buttonSpacing ?? (compact ? 6 : 8) }
 
   var body: some View {
-    HStack(spacing: compact ? 6 : 8) {
+    HStack(spacing: spacing) {
       if liveActivity {
         Button(intent: LogQuickAddLiveIntent(grams: 20)) { addLabel(20) }
           .buttonStyle(.plain)
@@ -188,17 +195,21 @@ struct QuickLogRow: View {
 
   private func addLabel(_ grams: Int) -> some View {
     Text("+\(grams)g")
-      .font(.system(size: compact ? 12 : 13, weight: .heavy, design: .rounded))
+      .font(.system(size: labelSize, weight: .heavy, design: .rounded))
       .foregroundStyle(forest)
-      .frame(maxWidth: .infinity, minHeight: compact ? 32 : 40)
+      .lineLimit(1)
+      .minimumScaleFactor(0.8)
+      .frame(maxWidth: .infinity, minHeight: height)
       .background(Capsule().fill(lime))
   }
 
   private var customLabel: some View {
     Text("Custom +")
-      .font(.system(size: compact ? 12 : 13, weight: .semibold, design: .rounded))
+      .font(.system(size: labelSize, weight: .semibold, design: .rounded))
       .foregroundStyle(cream)
-      .frame(maxWidth: .infinity, minHeight: compact ? 32 : 40)
+      .lineLimit(1)
+      .minimumScaleFactor(0.8)
+      .frame(maxWidth: .infinity, minHeight: height)
       .background(
         Capsule()
           .fill(Color.white.opacity(0.08))
@@ -333,37 +344,481 @@ struct JotaWidget: Widget {
   }
 }
 
+// MARK: - Lock screen dial
+
+/// Widths the lock screen can be offered. ViewThatFits picks the first preset
+/// whose idealWidth fits, so a narrow phone, a Pro, and a wide Duo each stay inside the card.
+private struct LockMetrics {
+  let idealWidth: CGFloat
+  let maxContentWidth: CGFloat
+  let gaugeWidth: CGFloat
+  let gaugeHeight: CGFloat
+  let lineWidth: CGFloat
+  let headline: CGFloat
+  /// 0 uses a text calorie total instead of digit wheels.
+  let wheel: CGFloat
+  let calorieWidth: CGFloat
+  let camera: CGFloat
+  let buttonHeight: CGFloat
+  let buttonFont: CGFloat
+  let itemSpacing: CGFloat
+  let sectionSpacing: CGFloat
+  let horizontalPadding: CGFloat
+  let verticalPadding: CGFloat
+
+  static let wide = LockMetrics(
+    idealWidth: 480, maxContentWidth: 560,
+    gaugeWidth: 176, gaugeHeight: 122, lineWidth: 12, headline: 26,
+    wheel: 22, calorieWidth: 120, camera: 36,
+    buttonHeight: 42, buttonFont: 15, itemSpacing: 14, sectionSpacing: 12,
+    horizontalPadding: 18, verticalPadding: 14
+  )
+  static let roomy = LockMetrics(
+    idealWidth: 360, maxContentWidth: 480,
+    gaugeWidth: 156, gaugeHeight: 108, lineWidth: 11, headline: 24,
+    wheel: 18, calorieWidth: 104, camera: 34,
+    buttonHeight: 38, buttonFont: 14, itemSpacing: 8, sectionSpacing: 10,
+    horizontalPadding: 14, verticalPadding: 12
+  )
+  static let regular = LockMetrics(
+    idealWidth: 304, maxContentWidth: 420,
+    gaugeWidth: 128, gaugeHeight: 90, lineWidth: 10, headline: 20,
+    wheel: 15, calorieWidth: 88, camera: 30,
+    buttonHeight: 34, buttonFont: 13, itemSpacing: 6, sectionSpacing: 8,
+    horizontalPadding: 12, verticalPadding: 10
+  )
+  static let compact = LockMetrics(
+    idealWidth: 250, maxContentWidth: 360,
+    gaugeWidth: 108, gaugeHeight: 78, lineWidth: 8, headline: 18,
+    wheel: 0, calorieWidth: 74, camera: 28,
+    buttonHeight: 32, buttonFont: 12, itemSpacing: 6, sectionSpacing: 8,
+    horizontalPadding: 10, verticalPadding: 10
+  )
+}
+
+/// Fixed 0–200g semicircle. 0 is the left end, 200 is the right end, and the needle travels over the top.
+private let dialMax = 200
+private let dialMarks = [0, 50, 100, 150, 200]
+
+private func dialFraction(_ grams: Int) -> Double {
+  min(1, max(0, Double(grams) / Double(dialMax)))
+}
+
+/// Leaves room for the scale numbers outside the stroke. SwiftUI's clockwise flag is visually flipped, so `false` travels over the top.
+private func gaugeGeometry(in size: CGSize, lineWidth: CGFloat) -> (center: CGPoint, radius: CGFloat, labelGap: CGFloat) {
+  let labelGap = max(16, lineWidth + 8)
+  let bottomPad = max(2, lineWidth * 0.35)
+  let stroke = lineWidth / 2
+  let radius = max(
+    8,
+    min(
+      size.width / 2 - labelGap - stroke,
+      size.height - bottomPad - stroke - labelGap
+    )
+  )
+  let center = CGPoint(x: size.width / 2, y: size.height - bottomPad - stroke)
+  return (center, radius, labelGap)
+}
+
+private func gaugeAngle(_ t: Double) -> Double {
+  (180 + 180 * t) * Double.pi / 180
+}
+
+private func gaugePoint(t: Double, in size: CGSize, lineWidth: CGFloat, radiusOffset: CGFloat = 0) -> CGPoint {
+  let geo = gaugeGeometry(in: size, lineWidth: lineWidth)
+  let angle = gaugeAngle(t)
+  let radius = geo.radius + radiusOffset
+  return CGPoint(
+    x: geo.center.x + radius * CGFloat(cos(angle)),
+    y: geo.center.y + radius * CGFloat(sin(angle))
+  )
+}
+
+private struct GaugeArc: Shape {
+  var from: Double
+  var to: Double
+  var lineWidth: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    let geo = gaugeGeometry(in: rect.size, lineWidth: lineWidth)
+    var path = Path()
+    path.addArc(
+      center: geo.center,
+      radius: geo.radius,
+      startAngle: .degrees(180 + 180 * from),
+      endAngle: .degrees(180 + 180 * to),
+      clockwise: false
+    )
+    return path
+  }
+}
+
+/// Wedge from partway along the radius out to the current grams.
+private struct GaugeNeedle: Shape {
+  var t: Double
+  var lineWidth: CGFloat
+
+  var animatableData: Double {
+    get { t }
+    set { t = newValue }
+  }
+
+  func path(in rect: CGRect) -> Path {
+    let geo = gaugeGeometry(in: rect.size, lineWidth: lineWidth)
+    let angle = gaugeAngle(t)
+    let cosA = CGFloat(cos(angle))
+    let sinA = CGFloat(sin(angle))
+    let tip = CGPoint(
+      x: geo.center.x + geo.radius * cosA,
+      y: geo.center.y + geo.radius * sinA
+    )
+    let tail = CGPoint(
+      x: geo.center.x + geo.radius * 0.46 * cosA,
+      y: geo.center.y + geo.radius * 0.46 * sinA
+    )
+    let span = max(hypot(tip.x - geo.center.x, tip.y - geo.center.y), 1)
+    let nx = -(tip.y - geo.center.y) / span
+    let ny = (tip.x - geo.center.x) / span
+    let half = max(2.5, lineWidth * 0.34)
+    var path = Path()
+    path.move(to: tip)
+    path.addLine(to: CGPoint(x: tail.x + nx * half, y: tail.y + ny * half))
+    path.addLine(to: CGPoint(x: tail.x - nx * half, y: tail.y - ny * half))
+    path.closeSubpath()
+    return path
+  }
+}
+
+private struct ProteinGauge: View {
+  let total: Int
+  let goalMin: Int
+  let goalMax: Int
+  let width: CGFloat
+  let height: CGFloat
+  let lineWidth: CGFloat
+  let headlineSize: CGFloat
+
+  private var canvas: CGSize { CGSize(width: width, height: height) }
+  private var progress: Double { dialFraction(max(0, total)) }
+  private var zoneStart: Double { dialFraction(max(0, goalMin)) }
+  private var zoneEnd: Double { max(zoneStart, dialFraction(max(goalMin, goalMax))) }
+  private var headline: String { "\(max(0, total))g" }
+  private var hub: CGFloat { max(8, lineWidth * 0.9) }
+
+  var body: some View {
+    ZStack {
+      arc(from: 0, to: 1, color: lime.opacity(0.28))
+      if zoneEnd > zoneStart {
+        arc(from: zoneStart, to: zoneEnd, color: lime.opacity(0.55))
+      }
+      if progress > 0.01 {
+        arc(from: 0, to: progress, color: lime)
+      }
+      GaugeNeedle(t: progress, lineWidth: lineWidth)
+        .fill(cream)
+      Circle()
+        .fill(cream)
+        .frame(width: hub, height: hub)
+        .position(gaugePoint(t: progress, in: canvas, lineWidth: lineWidth))
+      ForEach(dialMarks, id: \.self) { mark in
+        Text("\(mark)")
+          .font(.system(size: max(8, width * 0.055), weight: .bold, design: .rounded))
+          .foregroundStyle(cream.opacity(0.78))
+          .position(
+            gaugePoint(
+              t: dialFraction(mark),
+              in: canvas,
+              lineWidth: lineWidth,
+              radiusOffset: gaugeGeometry(in: canvas, lineWidth: lineWidth).labelGap * 0.72
+            )
+          )
+      }
+      Text(headline)
+        .contentTransition(.numericText(countsDown: false))
+        .font(.system(size: headlineSize, weight: .bold, design: .rounded))
+        .foregroundStyle(cream)
+        .minimumScaleFactor(0.6)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .padding(.bottom, max(1, lineWidth * 0.2))
+    }
+    .frame(width: width, height: height)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(max(0, total)) grams eaten. Goal \(goalMin) to \(goalMax) grams.")
+  }
+
+  private func arc(from: Double, to: Double, color: Color) -> some View {
+    GaugeArc(from: from, to: to, lineWidth: lineWidth)
+      .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+  }
+}
+
+private struct CalorieReadout: View {
+  let eaten: Int
+  let goal: Int?
+  var wheel: CGFloat
+  var width: CGFloat
+
+  private var safeEaten: Int { max(0, eaten) }
+  private var target: Int? {
+    guard let goal, goal > 0 else { return nil }
+    return goal
+  }
+  private var left: Int? {
+    guard let target else { return nil }
+    return max(0, target - safeEaten)
+  }
+
+  var body: some View {
+    Group {
+      if let target, let left, wheel > 0, String(left).count <= 4 {
+        wheelStack(left: left, goal: target)
+      } else if let target, let left {
+        textStack(title: "CALORIES", value: grouped(left), detail: "\(grouped(safeEaten)) of \(grouped(target))")
+      } else {
+        textStack(title: "CALORIES", value: grouped(safeEaten), detail: "eaten today")
+      }
+    }
+    .frame(width: width)
+    .clipped()
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(accessibilityText)
+  }
+
+  private var accessibilityText: String {
+    if let target, let left {
+      return "\(left) calories left. \(safeEaten) of \(target) eaten."
+    }
+    return "\(safeEaten) calories eaten today."
+  }
+
+  private func wheelStack(left: Int, goal: Int) -> some View {
+    let raw = String(left)
+    let padded = raw.count < 4 ? String(repeating: "0", count: 4 - raw.count) + raw : raw
+    return VStack(spacing: 4) {
+      Text("CALORIES")
+        .font(.system(size: max(8, wheel * 0.42), weight: .heavy))
+        .tracking(0.6)
+        .foregroundStyle(cream.opacity(0.78))
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+      HStack(spacing: 3) {
+        ForEach(Array(padded.enumerated()), id: \.offset) { _, digit in
+          Text(String(digit))
+            .contentTransition(.numericText(countsDown: false))
+            .font(.system(size: wheel * 0.82, weight: .bold, design: .rounded))
+            .foregroundStyle(.white)
+            .frame(width: wheel + 4, height: wheel + 10)
+            .background(
+              RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .fill(Color.black.opacity(0.22))
+            )
+            .overlay(
+              RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .stroke(cream.opacity(0.16), lineWidth: 1)
+            )
+            .overlay(alignment: .center) {
+              Rectangle().fill(Color.black.opacity(0.4)).frame(height: 1)
+            }
+        }
+      }
+      Text("\(grouped(safeEaten)) of \(grouped(goal)) eaten")
+        .font(.system(size: max(9, wheel * 0.5), weight: .medium, design: .rounded))
+        .foregroundStyle(muted)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+    }
+  }
+
+  private func textStack(title: String, value: String, detail: String) -> some View {
+    VStack(spacing: 2) {
+      Text(title)
+        .font(.system(size: 9, weight: .heavy))
+        .tracking(0.4)
+        .foregroundStyle(cream.opacity(0.78))
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+      Text(value)
+        .contentTransition(.numericText(countsDown: false))
+        .font(.system(size: wheel > 0 ? wheel + 8 : 18, weight: .bold, design: .rounded))
+        .foregroundStyle(cream)
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+      Text(detail)
+        .font(.system(size: 10, weight: .medium, design: .rounded))
+        .foregroundStyle(muted)
+        .lineLimit(2)
+        .multilineTextAlignment(.center)
+        .minimumScaleFactor(0.7)
+    }
+  }
+}
+
+private struct LockQuickLogRow: View {
+  /// Protein and calories: recent foods only. Protein alone: +20, +30, and Custom.
+  let showsCalories: Bool
+  let recents: [WidgetRecentFood]
+  let metrics: LockMetrics
+
+  private var foods: [WidgetRecentFood] {
+    Array(recents.prefix(3)).filter { !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.grams > 0 }
+  }
+
+  var body: some View {
+    HStack(spacing: metrics.itemSpacing) {
+      if showsCalories {
+        if foods.isEmpty {
+          Text("No recent foods yet")
+            .font(.system(size: metrics.buttonFont, weight: .medium, design: .rounded))
+            .foregroundStyle(muted)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, minHeight: metrics.buttonHeight)
+        } else {
+          ForEach(Array(foods.enumerated()), id: \.offset) { _, food in
+            Button(intent: LogRecentFoodLiveIntent(name: food.name, grams: food.grams, calories: food.calories)) {
+              foodLabel(food)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Log \(food.name), \(food.grams) grams")
+          }
+        }
+      } else {
+        gramButton(20)
+        gramButton(30)
+        Link(destination: link("log/quick-add")) {
+          Text("Custom +")
+            .font(.system(size: metrics.buttonFont, weight: .semibold, design: .rounded))
+            .foregroundStyle(cream)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, minHeight: metrics.buttonHeight)
+            .background(
+              Capsule()
+                .fill(Color.white.opacity(0.08))
+                .overlay(Capsule().stroke(cream.opacity(0.28), lineWidth: 1))
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Custom protein amount")
+      }
+    }
+  }
+
+  private func gramButton(_ grams: Int) -> some View {
+    Button(intent: LogQuickAddLiveIntent(grams: grams)) {
+      Text("+\(grams)g")
+        .font(.system(size: metrics.buttonFont, weight: .heavy, design: .rounded))
+        .foregroundStyle(forest)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity, minHeight: metrics.buttonHeight)
+        .background(Capsule().fill(lime))
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Add \(grams) grams of protein")
+  }
+
+  private func foodLabel(_ food: WidgetRecentFood) -> some View {
+    VStack(spacing: 0) {
+      Text(food.name)
+        .font(.system(size: max(11, metrics.buttonFont - 1), weight: .heavy, design: .rounded))
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+      Text("+\(food.grams)g")
+        .font(.system(size: max(10, metrics.buttonFont - 2), weight: .semibold, design: .rounded))
+        .lineLimit(1)
+    }
+    .foregroundStyle(forest)
+    .frame(maxWidth: .infinity, minHeight: metrics.buttonHeight)
+    .background(Capsule().fill(lime))
+  }
+}
+
+private struct LockScreenBanner: View {
+  let state: ProteinActivityAttributes.ContentState
+  let metrics: LockMetrics
+
+  private var showsCalories: Bool {
+    state.showCalories == true || (state.calorieGoal ?? 0) > 0
+  }
+
+  private func gauge(scale: CGFloat) -> some View {
+    ProteinGauge(
+      total: state.total,
+      goalMin: state.goalMin,
+      goalMax: state.goalMax,
+      width: metrics.gaugeWidth * scale,
+      height: metrics.gaugeHeight * scale,
+      lineWidth: metrics.lineWidth,
+      headlineSize: metrics.headline
+    )
+  }
+
+  private var camera: some View {
+    Link(destination: link("log/photo")) {
+      Image(systemName: "camera.fill")
+        .font(.system(size: metrics.camera * 0.38, weight: .semibold))
+        .foregroundStyle(forest)
+        .frame(width: metrics.camera, height: metrics.camera)
+        .background(Circle().fill(lime))
+    }
+    .accessibilityLabel("Snap meal")
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: metrics.sectionSpacing) {
+      ZStack(alignment: .bottomTrailing) {
+        Group {
+          if showsCalories {
+            HStack(alignment: .center, spacing: metrics.itemSpacing) {
+              gauge(scale: 1)
+              CalorieReadout(
+                eaten: state.calories ?? 0,
+                goal: state.calorieGoal,
+                wheel: metrics.wheel,
+                width: metrics.calorieWidth
+              )
+            }
+            .frame(maxWidth: .infinity)
+          } else {
+            gauge(scale: 1.28)
+              .frame(maxWidth: .infinity)
+          }
+        }
+        camera
+      }
+      LockQuickLogRow(
+        showsCalories: state.showCalories == true,
+        recents: state.recents ?? [],
+        metrics: metrics
+      )
+    }
+    .padding(.horizontal, metrics.horizontalPadding)
+    .padding(.vertical, metrics.verticalPadding)
+    .frame(maxWidth: metrics.maxContentWidth)
+    .frame(maxWidth: .infinity, alignment: .center)
+    .frame(idealWidth: metrics.idealWidth, alignment: .leading)
+  }
+}
+
+private func grouped(_ value: Int) -> String {
+  let formatter = NumberFormatter()
+  formatter.numberStyle = .decimal
+  return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+}
+
 // MARK: - Lock screen Live Activity
 
 struct ProteinLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: ProteinActivityAttributes.self) { context in
-      VStack(alignment: .leading, spacing: 10) {
-        HStack(alignment: .top, spacing: 12) {
-          ProgressHeader(
-            state: context.state.progressState,
-            total: context.state.total,
-            goalMin: context.state.goalMin,
-            goalMax: context.state.goalMax,
-            numberSize: 26,
-            showCalories: context.state.showCalories == true,
-            calories: context.state.calories
-          )
-          Spacer(minLength: 8)
-          Link(destination: link("log/photo")) {
-            Image(systemName: "camera.fill")
-              .font(.system(size: 15, weight: .semibold))
-              .foregroundStyle(forest)
-              .frame(width: 40, height: 40)
-              .background(Circle().fill(lime))
-          }
-          .accessibilityLabel("Snap meal")
-        }
-        RangeBar(snapshot: barSnapshot(context.state))
-        QuickLogRow(liveActivity: true)
+      ViewThatFits(in: .horizontal) {
+        LockScreenBanner(state: context.state, metrics: .wide)
+        LockScreenBanner(state: context.state, metrics: .roomy)
+        LockScreenBanner(state: context.state, metrics: .regular)
+        LockScreenBanner(state: context.state, metrics: .compact)
       }
-      .padding(.horizontal, 20)
-      .padding(.vertical, 16)
       .activityBackgroundTint(forest)
       .activitySystemActionForegroundColor(cream)
       .widgetURL(link("today"))
@@ -413,14 +868,6 @@ struct ProteinLiveActivity: Widget {
     case .goalHit: return "✓"
     case .aboveMax: return "\(total)g"
     }
-  }
-
-  private func barSnapshot(_ state: ProteinActivityAttributes.ContentState) -> WidgetSnapshot {
-    WidgetSnapshot(
-      version: 1, date: "", total: state.total, goalMin: state.goalMin, goalMax: state.goalMax,
-      toGoal: state.toGoal, firstName: state.firstName, reached: state.reached, isOverride: false, week: [], updatedAt: "",
-      showCalories: state.showCalories, calories: state.calories
-    )
   }
 }
 

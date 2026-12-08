@@ -11,6 +11,8 @@ export type AnalyticsEvent =
   | 'protein_range_accepted'
   | 'protein_range_customized'
   | 'onboarding_completed'
+  | 'calorie_goal_set'
+  | 'calorie_goal_cleared'
   | 'log_started'
   | 'food_searched'
   | 'search_no_results'

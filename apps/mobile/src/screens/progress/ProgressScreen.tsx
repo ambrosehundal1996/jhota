@@ -7,16 +7,14 @@ import {
   personalRecords,
   pickPrimaryInsight,
   recordedDates,
-  resolveGoal,
   selectAchievement,
-  type LocalDate,
 } from '@jota/domain';
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { analytics } from '../../analytics';
 import { AppText, Chip, Screen, SegmentedControl } from '../../components';
-import { useLogs, useRange, useRecents, useTotalsByDate } from '../../hooks/useAppData';
+import { useLogs, useRange, useRangeForDate, useRecents, useTotalsByDate } from '../../hooks/useAppData';
 import { useLocalToday } from '../../hooks/useLocalToday';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
 import { haptic } from '../../services/haptics';
@@ -56,7 +54,7 @@ export function ProgressScreen() {
   );
 
   const logs = useMemo(() => Object.values(logsById), [logsById]);
-  const rangeForDate = useCallback((date: LocalDate) => resolveGoal(date, goalChanges ?? [], range).range, [goalChanges, range]);
+  const rangeForDate = useRangeForDate();
   const recorded = useMemo(() => recordedDates(totals, today).length, [totals, today]);
   const streak = useMemo(
     () => computeGoalStreak(totals, today, range.min, rangeForDate),

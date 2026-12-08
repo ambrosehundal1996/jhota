@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JOTA widget calories — options</title>
+    <style>
+      :root {
+        --forest: #103b2d;
+        --cream: #f7f8f3;
+        --lime: #b7ec92;
+        --muted: rgba(247, 248, 243, 0.64);
+        --track: rgba(255, 255, 255, 0.14);
+        --ink: #16382c;
+        --paper: #efece4;
+        --line: rgba(16, 59, 45, 0.12);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font: 16px/1.45 "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+      }
+      header {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 36px 24px 8px;
+      }
+      h1 {
+        font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+        font-size: 40px;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        margin: 0 0 12px;
+        font-weight: 700;
+      }
+      header p { max-width: 68ch; margin: 0; color: rgba(22, 56, 44, 0.78); }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 18px;
+      }
+      button {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 8px 14px;
+        font: inherit;
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        background: var(--forest);
+        color: var(--cream);
+        border-color: var(--forest);
+      }
+      main { max-width: 1180px; margin: 0 auto; padding: 8px 24px 64px; }
+      .option { margin-top: 36px; }
+      .option h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.02em; }
+      .option .why { margin: 0 0 16px; max-width: 72ch; color: rgba(22, 56, 44, 0.78); }
+      .row {
+        display: grid;
+        grid-template-columns: 280px 190px 380px;
+        gap: 22px;
+        align-items: start;
+      }
+      figure { margin: 0; }
+      figcaption {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+        color: rgba(22, 56, 44, 0.55);
+      }
+      .phone {
+        background: #1c1c1e;
+        border-radius: 28px;
+        padding: 18px 14px 16px;
+        color: white;
+      }
+      .clock {
+        text-align: center;
+        font-size: 13px;
+        opacity: 0.72;
+        margin-bottom: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .widget {
+        background: var(--forest);
+        color: var(--cream);
+        border-radius: 22px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow: hidden;
+      }
+      .widget.small { width: 170px; height: 170px; padding: 12px; gap: 8px; }
+      .widget.medium { width: 360px; min-height: 158px; }
+      .widget.lock { width: 100%; border-radius: 24px; }
+      .top { display: flex; align-items: flex-start; gap: 10px; }
+      .copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+      .headline {
+        font-size: 26px;
+        font-weight: 760;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .widget.small .headline { font-size: 20px; }
+      .widget.medium .headline { font-size: 30px; }
+      .headline.hit { color: var(--lime); }
+      .support {
+        font-size: 13px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .widget.small .support { font-size: 11px; }
+      .calories-line {
+        font-size: 16px;
+        font-weight: 650;
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+      }
+      .widget.small .calories-line { font-size: 14px; }
+      .subnote { font-size: 11px; color: var(--muted); }
+      .pair { display: flex; gap: 16px; align-items: flex-end; }
+      .stat { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+      .stat b {
+        font-size: 28px;
+        font-weight: 760;
+        letter-spacing: -0.04em;
+        line-height: 0.95;
+      }
+      .widget.small .stat b { font-size: 22px; }
+      .widget.medium .stat b { font-size: 32px; }
+      .stat span { font-size: 12px; color: var(--muted); }
+      .stat.cal b { color: var(--lime); }
+      .pill {
+        align-self: flex-start;
+        background: rgba(183, 236, 146, 0.18);
+        color: var(--lime);
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 13px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+      }
+      .widget.small .pill { font-size: 11px; padding: 3px 8px; }
+      .cam {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--lime);
+        color: var(--forest);
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .widget.medium .cam { width: 40px; height: 40px; }
+      .bar { position: relative; height: 12px; }
+      .track, .zone, .fill {
+        position: absolute;
+        top: 2px;
+        height: 8px;
+        border-radius: 99px;
+      }
+      .track { left: 0; right: 0; background: var(--track); }
+      .zone { background: rgba(183, 236, 146, 0.28); }
+      .fill { left: 0; background: var(--lime); }
+      .tick {
+        position: absolute;
+        top: 0;
+        width: 2px;
+        height: 12px;
+        border-radius: 1px;
+        background: var(--lime);
+      }
+      .actions { display: flex; gap: 6px; }
+      .chip {
+        flex: 1;
+        text-align: center;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 750;
+        padding: 8px 4px;
+        color: var(--forest);
+        background: var(--lime);
+      }
+      .chip.ghost {
+        color: var(--cream);
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: inset 0 0 0 1px rgba(247, 248, 243, 0.28);
+        font-weight: 600;
+      }
+      .widget.small .chip { font-size: 11px; padding: 7px 2px; }
+      .food {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: var(--lime);
+        color: var(--forest);
+        border-radius: 999px;
+        min-height: 44px;
+        padding: 6px 10px;
+        line-height: 1.15;
+      }
+      .food b, .food span {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .food b { font-size: 12px; font-weight: 750; }
+      .food span { font-size: 11px; font-weight: 700; }
+      .status {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        color: white;
+        font-size: 14px;
+        font-weight: 650;
+        margin-bottom: 28px;
+        padding: 0 6px;
+      }
+      .status .right { justify-self: end; opacity: 0.9; letter-spacing: 0.04em; }
+      .pill-island {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #000;
+        color: white;
+        border-radius: 999px;
+        height: 36px;
+        padding: 0 12px 0 10px;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .pill-island .dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: var(--lime);
+      }
+      .expanded {
+        width: min(100%, 340px);
+        background: #000;
+        color: white;
+        border-radius: 36px;
+        padding: 18px 18px 16px;
+      }
+      .expanded .top {
+        align-items: center;
+      }
+      .expanded .grams {
+        font-size: 28px;
+        font-weight: 750;
+        letter-spacing: -0.04em;
+      }
+      #quick-log .phone { padding-left: 10px; padding-right: 10px; }
+      #quick-log .widget.lock { padding-left: 12px; padding-right: 12px; }
+      #quick-log .actions { align-items: stretch; }
+      #quick-log .food { padding: 6px 6px; }
+      #quick-log .food b {
+        white-space: normal;
+        text-align: center;
+        overflow: visible;
+        text-overflow: unset;
+        font-size: 11px;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+      }
+      #quick-log .chip.ghost {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 72px;
+        min-height: 44px;
+        font-size: 12px;
+      }
+      .mode-row { display: flex; justify-content: flex-end; }
+      #quick-log button.mode,
+      #quick-log button.mode[aria-pressed="true"] {
+        background: transparent;
+        color: var(--cream);
+        border-color: rgba(247, 248, 243, 0.4);
+        padding: 4px 8px;
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+      }
+      .expanded .sub {
+        margin-top: 8px;
+        color: rgba(255, 255, 255, 0.62);
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pair-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px;
+        align-items: flex-start;
+      }
+      .cluster { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+      .cluster.wide { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+      .dial { display: flex; flex-direction: column; align-items: center; }
+      .cluster.wide .gauge { width: 176px; }
+      .gauge { position: relative; width: 150px; flex: none; }
+      .widget.small .gauge { width: 140px; }
+      .gauge svg { display: block; width: 100%; height: auto; }
+      .gauge-face {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        bottom: 6px;
+        z-index: 1;
+        text-align: center;
+        line-height: 1;
+      }
+      .dial .meta { margin-top: -2px; color: var(--muted); font-size: 11px; }
+      .gauge-face .left {
+        display: block;
+        color: white;
+        font-size: 26px;
+        font-weight: 750;
+        letter-spacing: -0.045em;
+      }
+      .widget.small .gauge-face .left { font-size: 28px; }
+      .gauge-face .kicker {
+        display: block;
+        margin-top: 3px;
+        color: var(--lime);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+      }
+      .odo-block { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+      .odo-kicker {
+        color: rgba(247, 248, 243, 0.78);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+      }
+      .odo { display: inline-flex; gap: 4px; }
+      .digit {
+        position: relative;
+        width: 26px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 6px;
+        border: 1px solid rgba(247, 248, 243, 0.16);
+        background: rgba(0, 0, 0, 0.22);
+        color: white;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        overflow: hidden;
+      }
+      .digit::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 1px;
+        background: rgba(0, 0, 0, 0.45);
+      }
+      .widget.small .digit { width: 18px; height: 24px; font-size: 16px; }
+      .odo-caption { font-size: 12px; color: var(--muted); white-space: nowrap; }
+      #dash .widget.small { height: auto; min-height: 170px; }
+      #dash button.log, #dash button.mode, #dash #dash-reset {
+        font: inherit;
+        cursor: pointer;
+      }
+      #dash button.log {
+        border: 0;
+        color: var(--forest);
+        background: var(--lime);
+      }
+      #dash button.log.ghost {
+        color: var(--cream);
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: inset 0 0 0 1px rgba(247, 248, 243, 0.28);
+        font-weight: 600;
+      }
+      #dash button.food {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 6px;
+        border-radius: 999px;
+        line-height: 1.1;
+      }
+      #dash button.food b { font-size: 11px; font-weight: 750; }
+      #dash button.food span { font-size: 11px; font-weight: 700; }
+      #dash .stage { position: relative; min-height: 132px; }
+      #dash .readouts {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 36px;
+        width: 100%;
+        padding: 0;
+      }
+      #dash .stage.solo { min-height: 148px; }
+      #dash .stage.solo .gauge { width: 210px; }
+      #dash .cam-float {
+        position: absolute;
+        right: 4px;
+        bottom: 0;
+        width: 34px;
+        height: 34px;
+      }
+      #dash .mode-row { display: flex; justify-content: flex-start; }
+      #dash button.mode, #dash button.mode[aria-pressed="true"] {
+        background: transparent;
+        color: var(--cream);
+        border-color: rgba(247, 248, 243, 0.4);
+        padding: 4px 8px;
+        font-size: 11px;
+        font-weight: 750;
+      }
+      @media (max-width: 980px) {
+        .row { grid-template-columns: 1fr; }
+        .widget.medium { width: min(100%, 360px); }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Calories on the widgets</h1>
+      <p>
+        Today, when Show calories is on, the number is appended to the gray goal line as “kcal”.
+        That line is one row, so on the lock screen and the small home widget it gets cut off.
+        These four options keep protein as the headline and say “calories”. Same sample day: 85g eaten, 40g left, range 125–170g, 1,180 calories.
+      </p>
+      <div class="controls">
+        <button type="button" data-scene="mid" aria-pressed="true">Midday</button>
+        <button type="button" data-scene="hit" aria-pressed="false">Goal hit</button>
+        <button type="button" id="partial" aria-pressed="false">Some meals have no calorie info</button>
+      </div>
+    </header>
+    <main>
+      <section class="option" id="dash">
+        <h2>Speedometer and odometer</h2>
+        <p class="why">
+          Protein only shows +20, +30, and Custom. Protein and calories shows the three most recent foods, with no gram buttons and no switch. The half-arc is an even 0 to 200 scale. The number in the dial is grams eaten so far, and both layouts sit centered.
+        </p>
+        <div class="controls">
+          <button type="button" data-track="protein" aria-pressed="false">Protein only</button>
+          <button type="button" data-track="both" aria-pressed="true">Protein and calories</button>
+          <button type="button" id="dash-reset">Reset day</button>
+        </div>
+        <div class="row" id="dash-row"></div>
+      </section>
+      <section class="option" id="quick-log">
+        <h2>Recent foods on the lock screen</h2>
+        <p class="why">
+          Press Foods on the card. The +20g and +30g buttons swap for Protein shake and Chicken thighs. Press +20 · +30 to swap back. Custom stays. The card does not grow a second row, and the black pill does not change.
+        </p>
+        <div class="pair-row">
+          <figure>
+            <figcaption>Lock screen</figcaption>
+            <div class="phone" style="width: min(100%, 380px)">
+              <div class="status">
+                <span>9:41</span>
+                <div class="pill-island" title="Dynamic Island, compact">
+                  <span class="dot" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4.5 7.8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.8L15 4.5H9Zm3 12.2A3.7 3.7 0 1 1 15.7 13 3.7 3.7 0 0 1 12 16.7Z"/></svg>
+                  </span>
+                  40g
+                </div>
+                <span class="right">●● LTE</span>
+              </div>
+              <div class="widget lock">
+                <div class="top">
+                  <div class="copy">
+                    <div class="headline">40g LEFT</div>
+                    <div class="support">85g today · Goal 125–170g</div>
+                  </div>
+                  <div class="cam" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4.5 7.8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.8L15 4.5H9Zm3 12.2A3.7 3.7 0 1 1 15.7 13 3.7 3.7 0 0 1 12 16.7Z"/></svg>
+                  </div>
+                </div>
+                <div class="bar" aria-hidden="true">
+                  <div class="track"></div>
+                  <div class="zone" style="left:48%;width:28%"></div>
+                  <div class="fill" style="width:42%"></div>
+                  <div class="tick" style="left:48%"></div>
+                  <div class="tick" style="left:76%"></div>
+                </div>
+                <div class="mode-row"><button type="button" class="mode" id="mode-toggle">Foods</button></div>
+                <div class="actions" id="lock-actions">
+                  <div class="chip">+20g</div>
+                  <div class="chip">+30g</div>
+                  <div class="chip ghost">Custom</div>
+                </div>
+              </div>
+            </div>
+          </figure>
+          <figure>
+            <figcaption>Dynamic Island</figcaption>
+            <p class="why" style="margin-bottom: 12px">
+              The black pill in the status bar. It shows the camera and how many grams are left. Press and hold it and it opens into the larger shape. Neither one has the food buttons. Those stay on the card below the clock.
+            </p>
+            <div class="expanded">
+              <div class="top">
+                <div class="grams">40g</div>
+                <span style="flex:1"></span>
+                <span aria-hidden="true" style="color: var(--lime); display: grid; place-items: center; width: 28px; height: 28px;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4.5 7.8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.8L15 4.5H9Zm3 12.2A3.7 3.7 0 1 1 15.7 13 3.7 3.7 0 0 1 12 16.7Z"/></svg>
+                </span>
+              </div>
+              <div class="sub">85g today · Goal 125–170g</div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <div id="board"></div>
+    </main>
+    <script>
+      const dash = { protein: 125, calories: 1297, both: true };
+      const dashMin = 145;
+      const dashMax = 180;
+      const dashGoal = 1500;
+      const dashScale = 200;
+      const dashFoods = [
+        { name: "Wings", protein: 50, calories: 420 },
+        { name: "Protein Shake", protein: 60, calories: 280 },
+        { name: "Chicken thighs", protein: 42, calories: 250 },
+      ];
+
+      function dashPoint(t, cx, cy, r) {
+        const a = Math.PI * (1 - t);
+        return [cx + r * Math.cos(a), cy - r * Math.sin(a)];
+      }
+
+      function dashArc(t0, t1, cx, cy, r) {
+        const [x0, y0] = dashPoint(t0, cx, cy, r);
+        const [x1, y1] = dashPoint(t1, cx, cy, r);
+        return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+      }
+
+      function dashGauge() {
+        const cx = 120;
+        const cy = 132;
+        const r = 72;
+        const now = Math.min(1, Math.max(0, dash.protein / dashScale));
+        const progress = `<path class="progress" d="${now > 0.01 ? dashArc(0, now, cx, cy, r) : ""}" fill="none" stroke="#c6f59a" stroke-width="12" stroke-linecap="round"/>`;
+        const [px, py] = dashPoint(now, cx, cy, r);
+        const dx = px - cx;
+        const dy = py - cy;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const tail = 0.46;
+        const tx = cx + dx * tail;
+        const ty = cy + dy * tail;
+        const w = 4;
+        const needle = `<polygon class="needle" points="${px.toFixed(1)},${py.toFixed(1)} ${(tx + nx * w).toFixed(1)},${(ty + ny * w).toFixed(1)} ${(tx - nx * w).toFixed(1)},${(ty - ny * w).toFixed(1)}" fill="#f7f8f3"/>
+              <circle class="hub" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" fill="#f7f8f3"/>`;
+        const marks = [0, 50, 100, 150, 200].map(grams => {
+          const t = grams / dashScale;
+          const [lx, ly] = dashPoint(t, cx, cy, r + 16);
+          return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="rgba(247,248,243,0.78)" font-size="11" font-weight="700" font-family="ui-sans-serif, system-ui, sans-serif">${grams}</text>`;
+        }).join("");
+        const face = `${dash.protein}g`;
+        return `<div class="dial">
+          <div class="gauge">
+            <svg viewBox="0 0 240 164" aria-hidden="true">
+              <path d="${dashArc(0, 1, cx, cy, r)}" fill="none" stroke="rgba(183,236,146,0.28)" stroke-width="12" stroke-linecap="round"/>
+              <path d="${dashArc(dashMin / dashScale, dashMax / dashScale, cx, cy, r)}" fill="none" stroke="rgba(183,236,146,0.55)" stroke-width="12" stroke-linecap="round"/>
+              ${progress}
+              ${marks}
+              ${needle}
+            </svg>
+            <div class="gauge-face"><b class="left">${face}</b></div>
+          </div>
+        </div>`;
+      }
+
+      function dashOdo() {
+        const left = Math.max(0, dashGoal - dash.calories);
+        const digits = String(left).padStart(4, "0").slice(-4).split("").map(n => `<span class="digit">${n}</span>`).join("");
+        const eaten = dash.calories.toLocaleString("en-US");
+        return `<div class="odo-block">
+          <div class="odo-kicker">CALORIES</div>
+          <div class="odo" aria-label="${left.toLocaleString("en-US")} calories">${digits}</div>
+          <div class="odo-caption">${eaten} of ${dashGoal.toLocaleString("en-US")} eaten</div>
+        </div>`;
+      }
+
+      function dashActions() {
+        if (dash.both) {
+          const foods = dashFoods.map(food =>
+            `<button type="button" class="log food" data-protein="${food.protein}" data-calories="${food.calories}"><b>${food.name}</b><span>+${food.protein}g</span></button>`
+          ).join("");
+          return `<div class="actions">${foods}</div>`;
+        }
+        return `<div class="actions">
+          <button type="button" class="log chip" data-protein="20" data-calories="0">+20g</button>
+          <button type="button" class="log chip" data-protein="30" data-calories="0">+30g</button>
+          <button type="button" class="log chip ghost">Custom +</button>
+        </div>`;
+      }
+
+      function dashCamera() {
+        return `<div class="cam cam-float" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4.5 7.8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.8L15 4.5H9Zm3 12.2A3.7 3.7 0 1 1 15.7 13 3.7 3.7 0 0 1 12 16.7Z"/></svg></div>`;
+      }
+
+      let dashFrame = 0;
+
+      function paintDash(protein, caloriesLeft) {
+        const face = document.querySelector("#dash .gauge-face .left");
+        if (face) face.textContent = `${protein}g`;
+        const padded = String(Math.max(0, caloriesLeft)).padStart(4, "0").slice(-4);
+        document.querySelectorAll("#dash .digit").forEach((el, index) => {
+          el.textContent = padded[index];
+        });
+        const cx = 120;
+        const cy = 132;
+        const r = 72;
+        const now = Math.min(1, Math.max(0, protein / dashScale));
+        const progress = document.querySelector("#dash .progress");
+        if (progress) progress.setAttribute("d", now > 0.001 ? dashArc(0, now, cx, cy, r) : "");
+        const [px, py] = dashPoint(now, cx, cy, r);
+        const dx = px - cx;
+        const dy = py - cy;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const tail = 0.46;
+        const tx = cx + dx * tail;
+        const ty = cy + dy * tail;
+        const w = 4;
+        const needle = document.querySelector("#dash .needle");
+        if (needle) {
+          needle.setAttribute("points", `${px.toFixed(1)},${py.toFixed(1)} ${(tx + nx * w).toFixed(1)},${(ty + ny * w).toFixed(1)} ${(tx - nx * w).toFixed(1)},${(ty - ny * w).toFixed(1)}`);
+        }
+        const hub = document.querySelector("#dash .hub");
+        if (hub) {
+          hub.setAttribute("cx", px.toFixed(1));
+          hub.setAttribute("cy", py.toFixed(1));
+        }
+      }
+
+      function renderDash() {
+        const left = Math.max(0, dashMin - dash.protein);
+        const readouts = dash.both ? `${dashGauge()}${dashOdo()}` : dashGauge();
+        const lock = `<div class="stage${dash.both ? "" : " solo"}"><div class="readouts">${readouts}</div>${dashCamera()}</div>${dashActions()}`;
+        document.getElementById("dash-row").innerHTML = `
+          <figure style="grid-column: 1 / -1">
+            <figcaption>${dash.both ? "Protein and calories" : "Protein only"}</figcaption>
+            <div class="phone" style="width: min(100%, 460px)">
+              <div class="status">
+                <span>9:41</span>
+                <div class="pill-island">${left}g</div>
+                <span class="right">LTE</span>
+              </div>
+              <div class="widget lock">${lock}</div>
+            </div>
+          </figure>`;
+        const proteinTarget = dash.protein;
+        const calorieTarget = Math.max(0, dashGoal - dash.calories);
+        dashFrame += 1;
+        const frame = dashFrame;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const started = performance.now();
+        const duration = 1100;
+        paintDash(0, 0);
+        function tick(now) {
+          if (frame !== dashFrame) return;
+          const t = Math.min(1, Math.max(0, (performance.now() - started) / duration));
+          const eased = 1 - Math.pow(1 - t, 3);
+          paintDash(Math.round(proteinTarget * eased), Math.round(calorieTarget * eased));
+          if (t < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      renderDash();
+      document.getElementById("dash-row").addEventListener("click", event => {
+        const log = event.target.closest("[data-protein]");
+        if (!log) return;
+        dash.protein += Number(log.dataset.protein);
+        dash.calories += Number(log.dataset.calories);
+        renderDash();
+      });
+      document.getElementById("dash-reset").addEventListener("click", () => {
+        dash.protein = 125;
+        dash.calories = 1297;
+        renderDash();
+      });
+      document.querySelectorAll("[data-track]").forEach(button => {
+        button.addEventListener("click", () => {
+          dash.both = button.dataset.track === "both";
+          document.querySelectorAll("[data-track]").forEach(other => {
+            other.setAttribute("aria-pressed", String(other === button));
+          });
+          renderDash();
+        });
+      });
+
+      const options = [
+        {
+          id: "line",
+          title: "1. On the goal line",
+          why: "What you have now, with the word calories instead of kcal. The number stays in the same small gray sentence as the range, so it is the first thing to get clipped.",
+        },
+        {
+          id: "own",
+          title: "2. Its own line",
+          why: "Protein stays the big line. Calories get the next line, in the same cream as the headline, and the goal range drops below that. Nothing shares a sentence.",
+        },
+        {
+          id: "pair",
+          title: "3. Two numbers",
+          why: "Grams left and calories sit side by side, each with a label. Calories are as large as the protein number, in lime, so a glance picks them up. The range stays as the small line underneath.",
+        },
+        {
+          id: "pill",
+          title: "4. A lime chip",
+          why: "A short chip, “1,180 calories”, sits under the headline and above the bar. It reads as a fact, not as the end of the goal sentence, and it does not shrink the protein number.",
+        },
+      ];
+
+      const state = { scene: "mid", partial: false };
+
+      function model() {
+        const hit = state.scene === "hit";
+        return {
+          headline: hit ? "GOAL HIT ✓" : "40g LEFT",
+          hit,
+          support: hit ? "125g today · Goal 125–170g" : "85g today · Goal 125–170g",
+          calories: "1,180 calories",
+          note: state.partial ? "From 2 of 3 meals" : "",
+          fill: hit ? 0.62 : 0.42,
+        };
+      }
+
+      function camera() {
+        return `<div class="cam" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4.5 7.8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.8L15 4.5H9Zm3 12.2A3.7 3.7 0 1 1 15.7 13 3.7 3.7 0 0 1 12 16.7Z"/></svg></div>`;
+      }
+
+      function bar(fill) {
+        return `<div class="bar" aria-hidden="true">
+          <div class="track"></div>
+          <div class="zone" style="left:48%;width:28%"></div>
+          <div class="fill" style="width:${Math.round(fill * 100)}%"></div>
+          <div class="tick" style="left:48%"></div>
+          <div class="tick" style="left:76%"></div>
+        </div>`;
+      }
+
+      function actions(small) {
+        return `<div class="actions">
+          <div class="chip">+20g</div>
+          <div class="chip">+30g</div>
+          <div class="chip ghost">${small ? "+" : "Custom +"}</div>
+        </div>`;
+      }
+
+      function body(option, size) {
+        const m = model();
+        const small = size === "small";
+        const head = `<div class="headline${m.hit ? " hit" : ""}">${m.headline}</div>`;
+        let copy = "";
+        if (option === "line") {
+          const extra = m.note ? ` · ${m.note}` : "";
+          copy = `${head}<div class="support">${m.support} · ${m.calories}${extra}</div>`;
+        } else if (option === "own") {
+          copy = `${head}<div class="calories-line">${m.calories}</div>${m.note ? `<div class="subnote">${m.note}</div>` : ""}<div class="support">${m.support}</div>`;
+        } else if (option === "pair") {
+          const protein = m.hit ? "125g" : "40g";
+          const proteinLabel = m.hit ? "today" : "left";
+          copy = `<div class="pair">
+            <div class="stat${m.hit ? " cal" : ""}"><b>${protein}</b><span>${proteinLabel}</span></div>
+            <div class="stat cal"><b>1,180</b><span>calories</span></div>
+          </div>
+          ${m.note ? `<div class="subnote">${m.note}</div>` : ""}
+          <div class="support">${m.support}</div>`;
+        } else {
+          copy = `${head}<div class="pill">${m.calories}</div>${m.note ? `<div class="subnote">${m.note}</div>` : ""}<div class="support">${m.support}</div>`;
+        }
+        return `<div class="top"><div class="copy">${copy}</div>${camera()}</div>${bar(m.fill)}${actions(small)}`;
+      }
+
+      function widget(option, kind) {
+        const label = kind === "lock" ? "Lock screen" : kind === "small" ? "Home screen · small" : "Home screen · medium";
+        const shell = kind === "lock"
+          ? `<div class="phone"><div class="clock">Saturday 12:46</div><div class="widget lock">${body(option, "lock")}</div></div>`
+          : `<div class="widget ${kind}">${body(option, kind)}</div>`;
+        return `<figure><figcaption>${label}</figcaption>${shell}</figure>`;
+      }
+
+      function render() {
+        document.getElementById("board").innerHTML = options.map(option => `
+          <section class="option">
+            <h2>${option.title}</h2>
+            <p class="why">${option.why}</p>
+            <div class="row">
+              ${widget(option.id, "lock")}
+              ${widget(option.id, "small")}
+              ${widget(option.id, "medium")}
+            </div>
+          </section>
+        `).join("");
+      }
+
+      document.querySelectorAll("[data-scene]").forEach(button => {
+        button.addEventListener("click", () => {
+          state.scene = button.dataset.scene;
+          document.querySelectorAll("[data-scene]").forEach(other => {
+            other.setAttribute("aria-pressed", String(other === button));
+          });
+          render();
+        });
+      });
+      document.getElementById("partial").addEventListener("click", event => {
+        state.partial = !state.partial;
+        event.currentTarget.setAttribute("aria-pressed", String(state.partial));
+        render();
+      });
+      render();
+
+      const modeToggle = document.getElementById("mode-toggle");
+      const lockActions = document.getElementById("lock-actions");
+      let showingFoods = false;
+      const presetButtons = `<div class="chip">+20g</div><div class="chip">+30g</div><div class="chip ghost">Custom</div>`;
+      const foodButtons = `<div class="food"><b>Protein shake</b><span>+30g</span></div><div class="food"><b>Chicken thighs</b><span>+42g</span></div><div class="chip ghost">Custom</div>`;
+      modeToggle.addEventListener("click", () => {
+        showingFoods = !showingFoods;
+        modeToggle.textContent = showingFoods ? "+20 · +30" : "Foods";
+        lockActions.innerHTML = showingFoods ? foodButtons : presetButtons;
+      });
+    </script>
+  </body>
+</html>

@@ -5,11 +5,9 @@ import { Alert, Linking, StyleSheet, View } from 'react-native';
 import { AppText, ListGroup, ListRow, Screen, SectionLabel, SegmentedControl, showToast } from '../../components';
 import { appConfig } from '../../config';
 import { goalTitle } from '../../features/goalTypes';
-import { setDisplayName, setShowCalories, setWeightUnit, updateNotificationPrefs } from '../../features/profile/actions';
+import { setAdaptiveRange, setShowCalories, setWeightUnit, updateNotificationPrefs } from '../../features/profile/actions';
 import { requestPermission, getPermissionStatus, remindersSupported } from '../../services/notifications/reminders';
 import { applySubscriptionStatus, subscriptions } from '../../services/subscriptions';
-import { AppleSignInCancelled, continueWithApple, isAppleSignInAvailable } from '../../services/supabase/auth';
-import { syncNow } from '../../services/sync/syncEngine';
 import { setState, useAppStore } from '../../state/appStore';
 import { colors, spacing } from '../../theme';
 import { initials, rangeLabel } from '../../utils/format';
@@ -38,7 +36,6 @@ export function ProfileScreen() {
   const profile = useAppStore(s => s.profile);
   const prefs = useAppStore(s => s.notificationPrefs);
   const subscription = useAppStore(s => s.subscription);
-  const appleLinked = useAppStore(s => s.appleLinked);
   const [busy, setBusy] = useState<string | null>(null);
 
   if (!profile) return null;
@@ -57,20 +54,6 @@ export function ProfileScreen() {
       }
     }
     updateNotificationPrefs({ enabled });
-  };
-
-  const linkApple = async () => {
-    setBusy('apple');
-    try {
-      const result = await continueWithApple();
-      if (result.fullName) setDisplayName(result.fullName);
-      await syncNow();
-      showToast(result.switchedAccount ? 'Signed in. Your data is merged.' : 'Your data is now backed up.');
-    } catch (error) {
-      if (!(error instanceof AppleSignInCancelled)) Alert.alert('Couldn’t sign in', 'Please try again.');
-    } finally {
-      setBusy(null);
-    }
   };
 
   const restore = async () => {
@@ -118,6 +101,12 @@ export function ProfileScreen() {
           valueTone="accent"
           onPress={() => navigation.navigate('ProteinGoal')}
         />
+        <ListRow
+          title="Daily calorie goal"
+          subtitle={profile.calorie_goal ? 'Shown with your protein' : 'Optional'}
+          value={profile.calorie_goal ? profile.calorie_goal.toLocaleString('en-US') : 'Not set'}
+          onPress={() => navigation.navigate('CalorieGoal')}
+        />
         <ListRow title="Primary goal" value={goalTitle(profile.goal_type)} onPress={() => navigation.navigate('GoalTypeSettings')} />
         <ListRow
           title="Body weight"
@@ -142,8 +131,13 @@ export function ProfileScreen() {
           }
         />
         <ListRow
+          title="Weekly adaptive range"
+          subtitle="Shifts today’s range based on your week so far. Resets every Monday."
+          toggle={{ value: profile.adaptive_range === true, onChange: setAdaptiveRange }}
+        />
+        <ListRow
           title="Show calories"
-          subtitle="Log kcal on meals, and show a daily total on Today and your widget"
+          subtitle="Log calories on meals, and show a daily total on Today and your widget"
           toggle={{ value: profile.show_calories === true, onChange: setShowCalories }}
           last={!remindersSupported}
         />
@@ -175,17 +169,8 @@ export function ProfileScreen() {
         <ListRow title="Widget preview" subtitle="Home Screen card and Lock Screen Live Activity" onPress={() => navigation.navigate('WidgetPreview')} last />
       </ListGroup>
 
-      <SectionLabel>Account</SectionLabel>
+      <SectionLabel>About</SectionLabel>
       <ListGroup>
-        {appleLinked ? (
-          <ListRow title="Signed in with Apple" subtitle="Your data is backed up" />
-        ) : isAppleSignInAvailable() ? (
-          <ListRow
-            title={busy === 'apple' ? 'Signing in…' : 'Sign in with Apple'}
-            subtitle="Back up your data and use it on a new phone"
-            onPress={linkApple}
-          />
-        ) : null}
         <ListRow title="Help & feedback" onPress={() => Linking.openURL(`mailto:${appConfig.supportEmail}?subject=Jota%20feedback`)} />
         <ListRow title="Privacy policy" onPress={() => Linking.openURL(appConfig.privacyUrl)} />
         <ListRow title="Terms of use" onPress={() => Linking.openURL(appConfig.termsUrl)} />

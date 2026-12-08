@@ -74,3 +74,15 @@ test('widget quick-add ingest writes a log once', () => {
   expect(Object.values(getState().logs)).toHaveLength(1);
   expect(ingestWidgetQuickAdd({ ...pending, id: 'widget-log-2', grams: 0 })).toBeUndefined();
 });
+
+test('widget quick-add ingest keeps a recent food name and calories', () => {
+  const log = ingestWidgetQuickAdd({
+    id: 'widget-food-1',
+    grams: 30,
+    date: DATE,
+    loggedAt: '2026-10-09T18:30:00.000Z',
+    name: 'Protein shake',
+    calories: 180,
+  });
+  expect(log).toMatchObject({ food_name: 'Protein shake', protein_g: 30, calories: 180 });
+});

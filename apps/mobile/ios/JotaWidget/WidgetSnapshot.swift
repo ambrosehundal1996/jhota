@@ -2,6 +2,12 @@ import ActivityKit
 import Foundation
 import WidgetKit
 
+struct WidgetRecentFood: Codable, Hashable {
+  let name: String
+  let grams: Int
+  let calories: Int?
+}
+
 /// Mirrors `WidgetSnapshot` in src/services/widget/widgetBridge.ts.
 struct WidgetSnapshot: Codable {
   struct Day: Codable, Hashable {
@@ -23,6 +29,9 @@ struct WidgetSnapshot: Codable {
   let updatedAt: String
   let showCalories: Bool?
   let calories: Int?
+  let calorieGoal: Int?
+  /// Up to two named foods the lock screen can log. Missing on older snapshots.
+  let recents: [WidgetRecentFood]?
 
   static let appGroup = "group.app.jota"
   static let key = "widgetSnapshot"
@@ -31,7 +40,11 @@ struct WidgetSnapshot: Codable {
     version: 1, date: WidgetSnapshot.localDate(Date()), total: 96, goalMin: 140, goalMax: 200,
     toGoal: 44, firstName: "Alex", reached: false, isOverride: false,
     week: (0..<7).map { Day(date: "", total: [150, 120, 160, 0, 145, 130, 96][$0], reached: [true, false, true, false, true, false, false][$0]) },
-    updatedAt: "", showCalories: true, calories: 420
+    updatedAt: "", showCalories: true, calories: 420, calorieGoal: 2200,
+    recents: [
+      WidgetRecentFood(name: "Protein shake", grams: 30, calories: 180),
+      WidgetRecentFood(name: "Chicken thighs", grams: 42, calories: 250),
+    ]
   )
 
   static func load() -> WidgetSnapshot? {
@@ -63,7 +76,7 @@ struct WidgetSnapshot: Codable {
     return WidgetSnapshot(
       version: version, date: today, total: 0, goalMin: goalMin, goalMax: goalMax,
       toGoal: goalMin, firstName: firstName, reached: false, isOverride: false, week: shiftedWeek, updatedAt: updatedAt,
-      showCalories: showCalories, calories: nil
+      showCalories: showCalories, calories: nil, calorieGoal: calorieGoal, recents: recents
     )
   }
 
@@ -98,7 +111,7 @@ struct WidgetSnapshot: Codable {
     let current: Double
   }
 
-  func applyingQuickAdd(_ grams: Int, now: Date = Date()) -> WidgetSnapshot {
+  func applyingQuickAdd(_ grams: Int, calories addedCalories: Int? = nil, now: Date = Date()) -> WidgetSnapshot {
     let resolved = resolved(for: now)
     if resolved.isOverride { return resolved }
     let total = resolved.total + max(0, grams)
@@ -109,11 +122,17 @@ struct WidgetSnapshot: Codable {
       guard isToday else { return day }
       return Day(date: resolved.date, total: total, reached: reached)
     }
+    let calories: Int?
+    if let addedCalories {
+      calories = (resolved.calories ?? 0) + max(0, addedCalories)
+    } else {
+      calories = resolved.calories
+    }
     return WidgetSnapshot(
       version: resolved.version, date: resolved.date, total: total, goalMin: resolved.goalMin, goalMax: resolved.goalMax,
       toGoal: toGoal, firstName: resolved.firstName, reached: reached, isOverride: false, week: week,
       updatedAt: ISO8601DateFormatter().string(from: now),
-      showCalories: resolved.showCalories, calories: resolved.calories
+      showCalories: resolved.showCalories, calories: calories, calorieGoal: resolved.calorieGoal, recents: resolved.recents
     )
   }
 
@@ -238,7 +257,9 @@ enum WidgetLiveActivity {
       goalMax: resolved.goalMax,
       draftGrams: nil,
       showCalories: resolved.showCalories,
-      calories: resolved.calories
+      calories: resolved.calories,
+      calorieGoal: resolved.calorieGoal,
+      recents: resolved.recents
     )
     let content = ActivityContent(state: state, staleDate: WidgetSnapshot.startOfNextDay())
     Task { @MainActor in

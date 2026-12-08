@@ -1,6 +1,7 @@
 import NetInfo from '@react-native-community/netinfo';
 import { AppState } from 'react-native';
 import { defaultNotificationPrefs, getState, LOCAL_USER_ID, setState, type AppData } from '../../state/appStore';
+import { enqueueUpsert } from '../../state/outbox';
 import type { OutboxItem, SyncedTable } from '../../types/models';
 import { ensureSession } from '../supabase/auth';
 import { getSupabase } from '../supabase/client';
@@ -66,6 +67,7 @@ async function pushOutbox(userId: string): Promise<void> {
         .upsert(upserts.map(i => i.row), { onConflict: CONFLICT_TARGET[table] ?? 'id' });
       if (error) {
         status = { ...status, lastError: error.message };
+        console.warn('[sync] upsert failed', table, error.code, error.message);
         upserts.forEach(i => failed.add(i.id));
       } else {
         upserts.forEach(i => done.add(i.id));
@@ -98,10 +100,21 @@ async function pullChanges(userId: string): Promise<void> {
   const supabase = getSupabase();
   if (!supabase) return;
 
-  const { data: profile } = await supabase.from('protein_tracker_profiles').select('*').eq('id', userId).maybeSingle();
+  const { data: profile, error: profileError } = await supabase
+    .from('protein_tracker_profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
   if (profile && !pendingRowIds('protein_tracker_profiles').has(userId)) {
     const local = getState().profile;
     if (!local || local.updated_at <= profile.updated_at) setState({ profile: profile as AppData['profile'] });
+  } else if (!profile && !profileError && !pendingRowIds('protein_tracker_profiles').has(userId)) {
+    // Self-heal: if an earlier profile upsert was dropped (e.g. before a migration ran),
+    // re-queue the local profile so Supabase receives it on the next sync.
+    const local = getState().profile;
+    if (local?.onboarding_complete && local.id === userId) {
+      enqueueUpsert('protein_tracker_profiles', local.id, { ...local });
+    }
   }
 
   const { data: prefs } = await supabase.from('notification_preferences').select('*').eq('user_id', userId).maybeSingle();

@@ -202,23 +202,29 @@ export function ingestWidgetQuickAdd(pending: {
   grams: number;
   date: string;
   loggedAt: string;
+  name?: string | null;
+  calories?: number | null;
 }): FoodLog | undefined {
   const grams = Math.round(Number(pending.grams));
   if (!pending.id || getState().logs[pending.id]) return undefined;
   if (!(grams > 0 && grams <= 500) || !LOCAL_DATE.test(pending.date)) return undefined;
   const now = pending.loggedAt || nowIso();
+  const trimmedName = pending.name?.trim().slice(0, 40) ?? '';
+  const foodName = trimmedName || 'Quick add';
+  const rawCalories = pending.calories == null ? null : Math.round(Number(pending.calories));
+  const calories = rawCalories != null && Number.isFinite(rawCalories) && rawCalories >= 0 && rawCalories <= 20_000 ? rawCalories : null;
   persistLog({
     id: pending.id,
     user_id: getState().userId,
     log_date: pending.date,
     logged_at: now,
     meal_type: null,
-    food_name: 'Quick add',
+    food_name: foodName,
     brand: null,
     serving_quantity: null,
     serving_unit: null,
     protein_g: grams,
-    calories: null,
+    calories,
     carbs_g: null,
     fat_g: null,
     source: 'quick_add',
@@ -234,7 +240,7 @@ export function ingestWidgetQuickAdd(pending: {
   });
   const log = getState().logs[pending.id];
   if (log) trackFoodLogged(log);
-  analytics.track('quick_add_used', { protein_g: grams, named: false });
+  analytics.track('quick_add_used', { protein_g: grams, named: foodName !== 'Quick add' });
   analytics.track('widget_quick_action_used', { action: 'quick_add', protein_g: grams });
   return log;
 }

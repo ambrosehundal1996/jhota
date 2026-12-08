@@ -4,7 +4,7 @@ import { Pressable, StatusBar, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { AppText, ProgressRing } from '../../components';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
-import { useDay, useTotalsByDate } from '../../hooks/useAppData';
+import { useDay, useRangeForDate, useTotalsByDate } from '../../hooks/useAppData';
 import { useLocalToday } from '../../hooks/useLocalToday';
 import { haptic } from '../../services/haptics';
 import { setState, useAppStore } from '../../state/appStore';
@@ -37,10 +37,14 @@ function GoalCelebration() {
   const today = useLocalToday();
   const day = useDay(today);
   const totals = useTotalsByDate();
+  const rangeForDate = useRangeForDate();
   const reduceMotion = useReduceMotion();
   const total = Math.round(day.total.total);
-  const week = useMemo(() => weeklySummary(totals, today, day.range), [totals, today, day.range]);
-  const streak = useMemo(() => computeGoalStreak(totals, today, day.range.min), [totals, today, day.range.min]);
+  const week = useMemo(() => weeklySummary(totals, today, day.range, 7, rangeForDate), [totals, today, day.range, rangeForDate]);
+  const streak = useMemo(
+    () => computeGoalStreak(totals, today, day.range.min, rangeForDate),
+    [totals, today, day.range.min, rangeForDate],
+  );
 
   useEffect(() => {
     haptic('success');

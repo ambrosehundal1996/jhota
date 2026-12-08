@@ -13,6 +13,10 @@ struct ProteinActivityAttributes: ActivityAttributes {
     var draftGrams: Int?
     var showCalories: Bool? = nil
     var calories: Int? = nil
+    var calorieGoal: Int? = nil
+    var recents: [WidgetRecentFood]? = nil
+    /// True when the lock screen row is showing recent foods instead of +20/+30.
+    var quickLogFoods: Bool? = nil
 
     var progress: Double {
       guard goalMin > 0 else { return 0 }

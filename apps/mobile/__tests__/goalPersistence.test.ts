@@ -1,4 +1,4 @@
-import { completeOnboarding, keepRangeAfterWeightChange, saveBodyWeight, saveManualRange, setOnboardingGoal, setOnboardingName, setOnboardingWeight, setShowCalories, setWeightUnit, confirmRecalculatedRange } from '../src/features/profile/actions';
+import { completeOnboarding, keepRangeAfterWeightChange, saveBodyWeight, saveManualRange, setCalorieGoal, setOnboardingCalorieGoal, setOnboardingGoal, setOnboardingName, setOnboardingWeight, setShowCalories, setWeightUnit, confirmRecalculatedRange } from '../src/features/profile/actions';
 import { getState, initialAppData, useAppStore } from '../src/state/appStore';
 import { storage } from '../src/state/storage';
 
@@ -84,6 +84,40 @@ test('show calories stays off by default and survives a relaunch when enabled', 
   setShowCalories(true);
   await relaunch();
   expect(getState().profile!.show_calories).toBe(true);
+});
+
+test('onboarding can store a calorie goal and turn calories on', () => {
+  setOnboardingName('Ambrose');
+  setOnboardingGoal('build_muscle');
+  setOnboardingWeight(180, 'lb');
+  setOnboardingCalorieGoal(2200);
+  completeOnboarding({ min: 125, max: 180 }, false);
+  expect(getState().profile).toMatchObject({ calorie_goal: 2200, show_calories: true });
+});
+
+test('skipping the calorie goal leaves it unset', () => {
+  onboard(180, { min: 125, max: 180 }, false);
+  expect(getState().profile).toMatchObject({ calorie_goal: null, show_calories: false });
+});
+
+test('profile can set and clear a calorie goal', () => {
+  onboard(180, { min: 125, max: 180 }, false);
+  setCalorieGoal(1800);
+  expect(getState().profile).toMatchObject({ calorie_goal: 1800, show_calories: true });
+  setCalorieGoal(null);
+  expect(getState().profile).toMatchObject({ calorie_goal: null, show_calories: true });
+});
+
+test('older persisted profiles without a calorie goal stay unset', async () => {
+  onboard(180, { min: 125, max: 180 }, false);
+  const raw = JSON.parse(storage.getString('jota-app')!);
+  delete raw.state.profile.calorie_goal;
+  delete raw.state.onboarding.calorieGoal;
+  raw.version = 9;
+  storage.set('jota-app', JSON.stringify(raw));
+  await relaunch();
+  expect(getState().profile!.calorie_goal).toBeNull();
+  expect(getState().onboarding.calorieGoal).toBeNull();
 });
 
 test('older persisted profiles without show_calories stay off', async () => {

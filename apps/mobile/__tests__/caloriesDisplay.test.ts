@@ -1,5 +1,5 @@
 import { addFoodLog, quickAdd, updateFoodLog } from '../src/features/logging/actions';
-import { completeOnboarding, setOnboardingGoal, setOnboardingWeight, setShowCalories } from '../src/features/profile/actions';
+import { completeOnboarding, setCalorieGoal, setOnboardingGoal, setOnboardingWeight, setShowCalories } from '../src/features/profile/actions';
 import { buildWidgetSnapshot } from '../src/services/widget/widgetBridge';
 import { getState, initialAppData, useAppStore } from '../src/state/appStore';
 import type { LoggableFood } from '../src/types/models';
@@ -74,5 +74,40 @@ test('buildWidgetSnapshot omits kcal when the toggle is off or nothing has calor
   setShowCalories(true);
   expect(buildWidgetSnapshot(now).calories).toBe(180);
   updateFoodLog(Object.keys(getState().logs)[0]!, { calories: null });
-  expect(buildWidgetSnapshot(now)).toMatchObject({ showCalories: true, calories: null });
+  expect(buildWidgetSnapshot(now)).toMatchObject({ showCalories: true, calories: null, calorieGoal: null });
+});
+
+test('buildWidgetSnapshot sends the three newest named foods and skips quick adds', () => {
+  quickAdd({ grams: 20, date: DATE, name: 'Protein shake', calories: 180 });
+  quickAdd({ grams: 30, date: DATE });
+  quickAdd({ grams: 42, date: DATE, name: 'Chicken thighs', calories: 250 });
+  quickAdd({ grams: 25, date: DATE, name: 'Greek yogurt', calories: 120 });
+  const logs = getState().logs;
+  useAppStore.setState({
+    logs: Object.fromEntries(
+      Object.values(logs).map(log => {
+        const logged_at =
+          log.food_name === 'Greek yogurt'
+            ? '2026-10-09T18:00:00.000Z'
+            : log.food_name === 'Chicken thighs'
+              ? '2026-10-09T17:00:00.000Z'
+              : '2026-10-09T16:00:00.000Z';
+        return [log.id, { ...log, logged_at }];
+      }),
+    ),
+  });
+  expect(buildWidgetSnapshot(now).recents).toEqual([
+    { name: 'Greek yogurt', grams: 25, calories: 120 },
+    { name: 'Chicken thighs', grams: 42, calories: 250 },
+    { name: 'Protein shake', grams: 20, calories: 180 },
+  ]);
+});
+
+test('buildWidgetSnapshot sends the calorie goal only while calories are shown', () => {
+  setCalorieGoal(2200);
+  quickAdd({ grams: 20, date: DATE, calories: 180 });
+  expect(buildWidgetSnapshot(now)).toMatchObject({ showCalories: true, calories: 180, calorieGoal: 2200 });
+
+  setShowCalories(false);
+  expect(buildWidgetSnapshot(now)).toMatchObject({ showCalories: false, calories: null, calorieGoal: null });
 });

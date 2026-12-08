@@ -34,6 +34,15 @@ export function sumLoggedCalories(logs: readonly CalorieLog[]): LoggedCalories {
   return { total: roundTo(total, 1), mealsWithCalories, mealCount: live.length };
 }
 
+/** Empty text means no daily target. A target is a whole number from 1 to 20,000. */
+export function parseCalorieGoal(text: string): { value: number | null; valid: boolean } {
+  const trimmed = text.trim().replace(/,/g, '');
+  if (!trimmed) return { value: null, valid: true };
+  const n = Number(trimmed);
+  if (!Number.isFinite(n) || n < 1 || n > 20_000) return { value: null, valid: false };
+  return { value: Math.round(n), valid: true };
+}
+
 /** Empty text is valid and means unknown (null), never 0. */
 export function parseOptionalCalories(text: string): { value: number | null; valid: boolean } {
   const trimmed = text.trim();

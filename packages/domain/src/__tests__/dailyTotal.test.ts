@@ -6,6 +6,7 @@ import {
   goalStatusHeadline,
   isGoalReached,
   loggedCaloriesCopy,
+  parseCalorieGoal,
   parseOptionalCalories,
   sumLoggedCalories,
 } from '..';
@@ -102,6 +103,24 @@ describe('parseOptionalCalories', () => {
 
   it('parses a typed amount', () => {
     expect(parseOptionalCalories('420')).toEqual({ value: 420, valid: true });
+  });
+});
+
+describe('parseCalorieGoal', () => {
+  it('treats an empty field as no target', () => {
+    expect(parseCalorieGoal('')).toEqual({ value: null, valid: true });
+    expect(parseCalorieGoal('  ')).toEqual({ value: null, valid: true });
+  });
+
+  it('accepts a daily target, including a thousands comma', () => {
+    expect(parseCalorieGoal('2200')).toEqual({ value: 2200, valid: true });
+    expect(parseCalorieGoal('2,200')).toEqual({ value: 2200, valid: true });
+  });
+
+  it('rejects zero, negatives, and amounts above 20,000', () => {
+    expect(parseCalorieGoal('0').valid).toBe(false);
+    expect(parseCalorieGoal('-5').valid).toBe(false);
+    expect(parseCalorieGoal('20001').valid).toBe(false);
   });
 });
 

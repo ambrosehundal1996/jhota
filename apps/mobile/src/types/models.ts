@@ -26,6 +26,10 @@ export interface Profile {
   onboarding_complete: boolean;
   /** Optional calorie display on Today, widgets, and log forms. */
   show_calories: boolean;
+  /** Optional daily calorie target. Null means the person has not set one. */
+  calorie_goal: number | null;
+  /** Optional weekly adaptive protein range. Off by default. */
+  adaptive_range: boolean;
   created_at: string;
   updated_at: string;
 }

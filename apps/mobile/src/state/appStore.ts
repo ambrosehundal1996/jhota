@@ -25,6 +25,7 @@ export interface OnboardingDraft {
   goalType: GoalType | null;
   weightValue: number | null;
   weightUnit: WeightUnit;
+  calorieGoal: number | null;
 }
 
 export interface AppFlags {
@@ -89,7 +90,7 @@ export const initialAppData = (): AppData => ({
   isAnonymous: true,
   appleLinked: false,
   profile: null,
-  onboarding: { displayName: null, goalType: null, weightValue: null, weightUnit: 'lb' },
+  onboarding: { displayName: null, goalType: null, weightValue: null, weightUnit: 'lb', calorieGoal: null },
   logs: {},
   overrides: {},
   favorites: {},
@@ -121,7 +122,7 @@ export const initialAppData = (): AppData => ({
 export const useAppStore = create<AppData>()(
   persist(initialAppData, {
     name: 'jota-app',
-    version: 9,
+    version: 11,
     storage: createJSONStorage(() => zustandStorage),
     migrate: (persisted, version) => {
       const state = persisted as AppData;
@@ -138,6 +139,7 @@ export const useAppStore = create<AppData>()(
           goalType: prev?.goalType ?? null,
           weightValue: prev?.weightValue ?? null,
           weightUnit: prev?.weightUnit ?? 'lb',
+          calorieGoal: prev?.calorieGoal ?? null,
         };
       }
       if (version < 5) {
@@ -166,6 +168,13 @@ export const useAppStore = create<AppData>()(
           goalChanges: state.flags?.goalChanges ?? [],
           celebratedMilestoneIds: state.flags?.celebratedMilestoneIds ?? null,
         };
+      }
+      if (version < 10) {
+        state.onboarding = { ...state.onboarding, calorieGoal: state.onboarding?.calorieGoal ?? null };
+        if (state.profile) state.profile = { ...state.profile, calorie_goal: state.profile.calorie_goal ?? null };
+      }
+      if (version < 11 && state.profile) {
+        state.profile = { ...state.profile, adaptive_range: state.profile.adaptive_range === true };
       }
       return state;
     },

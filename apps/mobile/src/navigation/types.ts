@@ -38,6 +38,7 @@ export type OnboardingStackParamList = {
   Goal: undefined;
   Weight: undefined;
   Range: undefined;
+  Calories: undefined;
   Ready: undefined;
 };
 
@@ -52,6 +53,7 @@ export type RootStackParamList = {
   GoalTypeSettings: undefined;
   NotificationSettings: undefined;
   DisplayName: undefined;
+  CalorieGoal: undefined;
   WidgetPreview: undefined;
 };
 

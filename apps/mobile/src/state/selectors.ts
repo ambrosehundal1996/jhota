@@ -1,8 +1,10 @@
 import {
+  computeAdaptiveRange,
   computeDailyTotal,
   computeTotalsByDate,
   deriveRecentFoods,
   goalStatus,
+  resolveGoal,
   type LocalDate,
   type ProteinRange,
 } from '@jota/domain';
@@ -29,12 +31,31 @@ export function overrideForDate(overrides: Record<string, DailyOverride>, date: 
   return Object.values(overrides).find(o => o.log_date === date && !o.deleted_at) ?? null;
 }
 
-export function selectDay(state: Pick<AppData, 'logs' | 'overrides' | 'profile'>, date: LocalDate) {
+export function selectRangeForDate(
+  state: Pick<AppData, 'logs' | 'overrides' | 'profile'> & Partial<Pick<AppData, 'flags'>>,
+): (date: LocalDate) => ProteinRange {
+  const base = selectRange(state);
+  const changes = state.flags?.goalChanges ?? [];
+  const baseForDate = (date: LocalDate) => (changes.length ? resolveGoal(date, changes, base).range : base);
+  if (state.profile?.adaptive_range !== true) return baseForDate;
+  const totals = selectTotalsByDate(state);
+  return (date: LocalDate) => computeAdaptiveRange(date, baseForDate(date), totals, true, baseForDate).range;
+}
+
+export function selectDay(
+  state: Pick<AppData, 'logs' | 'overrides' | 'profile'> & Partial<Pick<AppData, 'flags'>>,
+  date: LocalDate,
+) {
   const logs = logsForDate(state.logs, date);
   const override = overrideForDate(state.overrides, date);
   const total = computeDailyTotal(logs, override);
-  const range = selectRange(state);
-  return { date, logs, override, total, range, status: goalStatus(total.total, range) };
+  const base = selectRange(state);
+  const changes = state.flags?.goalChanges ?? [];
+  const baseForDate = (d: LocalDate) => (changes.length ? resolveGoal(d, changes, base).range : base);
+  const totals = selectTotalsByDate(state);
+  const adaptive = computeAdaptiveRange(date, baseForDate(date), totals, state.profile?.adaptive_range === true, baseForDate);
+  const range = adaptive.range;
+  return { date, logs, override, total, range, baseRange: adaptive.baseRange, adaptive, status: goalStatus(total.total, range) };
 }
 
 export type DaySnapshot = ReturnType<typeof selectDay>;

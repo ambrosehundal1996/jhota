@@ -20,8 +20,10 @@ import { NameScreen } from '../screens/onboarding/NameScreen';
 import { GoalScreen } from '../screens/onboarding/GoalScreen';
 import { WeightScreen } from '../screens/onboarding/WeightScreen';
 import { RangeScreen } from '../screens/onboarding/RangeScreen';
+import { CaloriesScreen } from '../screens/onboarding/CaloriesScreen';
 import { ReadyScreen } from '../screens/onboarding/ReadyScreen';
 import { DisplayNameScreen } from '../screens/profile/DisplayNameScreen';
+import { CalorieGoalScreen } from '../screens/profile/CalorieGoalScreen';
 import { FeedbackScreen } from '../screens/today/FeedbackScreen';
 import { WidgetPreviewScreen } from '../screens/today/WidgetPreviewScreen';
 import { LogHomeScreen } from '../screens/log/LogHomeScreen';
@@ -50,6 +52,7 @@ function OnboardingNavigator() {
       <Onboarding.Screen name="Goal" component={GoalScreen} />
       <Onboarding.Screen name="Weight" component={WeightScreen} />
       <Onboarding.Screen name="Range" component={RangeScreen} />
+      <Onboarding.Screen name="Calories" component={CaloriesScreen} />
       <Onboarding.Screen name="Ready" component={ReadyScreen} options={{ gestureEnabled: false }} />
     </Onboarding.Navigator>
   );
@@ -118,6 +121,7 @@ export function RootNavigator() {
           <Root.Screen name="GoalTypeSettings" component={GoalTypeScreen} />
           <Root.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
           <Root.Screen name="DisplayName" component={DisplayNameScreen} />
+          <Root.Screen name="CalorieGoal" component={CalorieGoalScreen} />
         </>
       )}
       <Root.Screen name="WidgetPreview" component={WidgetPreviewScreen} />

@@ -3,11 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Button, Icon, ProgressRing, Screen } from '../../components';
 import { completeOnboarding } from '../../features/profile/actions';
 import type { OnboardingScreenProps } from '../../navigation/types';
+import { useAppStore } from '../../state/appStore';
 import { colors, spacing } from '../../theme';
 import { usePendingRange } from './pendingRange';
 
 export function ReadyScreen({ navigation }: OnboardingScreenProps<'Ready'>) {
   const { range, isCustom } = usePendingRange();
+  const calorieGoal = useAppStore(s => s.onboarding.calorieGoal);
   useEffect(() => {
     if (!range) navigation.goBack();
   }, [range, navigation]);
@@ -34,6 +36,7 @@ export function ReadyScreen({ navigation }: OnboardingScreenProps<'Ready'>) {
         </AppText>
         <AppText variant="body" tone="secondary" align="center" style={styles.sub}>
           Your daily protein range is {range.min}–{range.max}g. Anywhere in that range counts as reaching your goal.
+          {calorieGoal ? ` Calorie goal is ${calorieGoal.toLocaleString('en-US')}.` : ''}
         </AppText>
       </View>
     </Screen>

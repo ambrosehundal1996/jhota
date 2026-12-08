@@ -6,6 +6,7 @@ import {
   selectDay,
   selectFavorites,
   selectRange,
+  selectRangeForDate,
   selectRecents,
   selectTotalsByDate,
 } from '../state/selectors';
@@ -14,12 +15,21 @@ export function useDay(date: LocalDate) {
   const logs = useAppStore(s => s.logs);
   const overrides = useAppStore(s => s.overrides);
   const profile = useAppStore(s => s.profile);
-  return useMemo(() => selectDay({ logs, overrides, profile }, date), [logs, overrides, profile, date]);
+  const flags = useAppStore(s => s.flags);
+  return useMemo(() => selectDay({ logs, overrides, profile, flags }, date), [logs, overrides, profile, flags, date]);
 }
 
 export function useRange() {
   const profile = useAppStore(s => s.profile);
   return useMemo(() => selectRange({ profile }), [profile]);
+}
+
+export function useRangeForDate() {
+  const logs = useAppStore(s => s.logs);
+  const overrides = useAppStore(s => s.overrides);
+  const profile = useAppStore(s => s.profile);
+  const flags = useAppStore(s => s.flags);
+  return useMemo(() => selectRangeForDate({ logs, overrides, profile, flags }), [logs, overrides, profile, flags]);
 }
 
 export function useTotalsByDate() {

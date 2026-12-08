@@ -1,6 +1,7 @@
 export * from './types';
 export * from './units';
 export * from './proteinRange';
+export * from './adaptiveRange';
 export * from './goalSettings';
 export * from './dailyTotal';
 export * from './goalStatus';

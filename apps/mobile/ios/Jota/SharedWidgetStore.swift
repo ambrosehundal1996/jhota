@@ -33,12 +33,15 @@ class SharedWidgetStore: NSObject {
     let pending = WidgetQuickAdd.takePending()
     resolve(
       pending.map { item in
-        [
+        var row: [String: Any] = [
           "id": item.id,
           "grams": item.grams,
           "date": item.date,
           "loggedAt": item.loggedAt,
         ]
+        if let name = item.name { row["name"] = name }
+        if let calories = item.calories { row["calories"] = calories }
+        return row
       }
     )
   }

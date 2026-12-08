@@ -88,6 +88,10 @@ export function setOnboardingWeight(weightValue: number, weightUnit: WeightUnit)
   analytics.track('weight_entered', { unit: weightUnit });
 }
 
+export function setOnboardingCalorieGoal(calorieGoal: number | null): void {
+  setState(s => ({ onboarding: { ...s.onboarding, calorieGoal } }));
+}
+
 export function completeOnboarding(range: ProteinRange, isCustom: boolean, opts?: { openLog?: boolean }): Profile {
   const { userId, onboarding, notificationPrefs, profile: existing } = getState();
   const now = nowIso();
@@ -102,7 +106,9 @@ export function completeOnboarding(range: ProteinRange, isCustom: boolean, opts?
     timezone: deviceTimezone(),
     display_name: onboarding.displayName?.trim() || existing?.display_name || null,
     onboarding_complete: true,
-    show_calories: existing?.show_calories === true,
+    show_calories: existing?.show_calories === true || onboarding.calorieGoal != null,
+    calorie_goal: onboarding.calorieGoal,
+    adaptive_range: existing?.adaptive_range === true,
     created_at: existing?.created_at ?? now,
     updated_at: now,
   };
@@ -111,7 +117,15 @@ export function completeOnboarding(range: ProteinRange, isCustom: boolean, opts?
   setState({ notificationPrefs: prefs });
   enqueueUpsert('notification_preferences', userId, { ...prefs });
   analytics.track(isCustom ? 'protein_range_customized' : 'protein_range_accepted', { min: range.min, max: range.max });
-  analytics.track('onboarding_completed', { goal_type: onboarding.goalType, custom_range: isCustom, open_log: !!opts?.openLog });
+  analytics.track('onboarding_completed', {
+    goal_type: onboarding.goalType,
+    custom_range: isCustom,
+    open_log: !!opts?.openLog,
+    has_calorie_goal: onboarding.calorieGoal != null,
+  });
+  if (onboarding.calorieGoal != null) {
+    analytics.track('calorie_goal_set', { calories: onboarding.calorieGoal, from: 'onboarding' });
+  }
   if (opts?.openLog) {
     setState(s => ({ flags: { ...s.flags, openLogAfterOnboarding: true } }));
   }
@@ -178,10 +192,30 @@ export function setWeightUnit(unit: WeightUnit): void {
   writeProfile({ ...profile, weight_unit: unit, weight_value: weight });
 }
 
+export function setCalorieGoal(calorieGoal: number | null): void {
+  const profile = getState().profile;
+  if (!profile || profile.calorie_goal === calorieGoal) return;
+  writeProfile({
+    ...profile,
+    calorie_goal: calorieGoal,
+    show_calories: calorieGoal != null ? true : profile.show_calories,
+  });
+  analytics.track(calorieGoal == null ? 'calorie_goal_cleared' : 'calorie_goal_set', {
+    calories: calorieGoal,
+    from: 'profile',
+  });
+}
+
 export function setShowCalories(enabled: boolean): void {
   const profile = getState().profile;
   if (!profile || profile.show_calories === enabled) return;
   writeProfile({ ...profile, show_calories: enabled });
+}
+
+export function setAdaptiveRange(enabled: boolean): void {
+  const profile = getState().profile;
+  if (!profile || profile.adaptive_range === enabled) return;
+  writeProfile({ ...profile, adaptive_range: enabled });
 }
 
 export function setDisplayName(name: string | null): void {
