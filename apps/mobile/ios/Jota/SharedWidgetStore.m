@@ -9,4 +9,7 @@ RCT_EXTERN_METHOD(setSnapshot:(NSString *)json
 RCT_EXTERN_METHOD(takePendingQuickAdds:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 
+RCT_EXTERN_METHOD(getWidgetStatus:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+
 @end

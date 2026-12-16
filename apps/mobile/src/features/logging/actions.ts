@@ -1,7 +1,7 @@
 import type { LocalDate, LogSource, RecentFood } from '@jota/domain';
 import { showToast } from '../../components/Toast';
 import { analytics } from '../../analytics';
-import { deviceTimezone, logEntryMethod } from '../../analytics/events';
+import { deviceTimezone, logEntryMethod, type LogSurface } from '../../analytics/events';
 import { haptic } from '../../services/haptics';
 import { getState, setState } from '../../state/appStore';
 import { enqueueUpsert } from '../../state/outbox';
@@ -26,15 +26,20 @@ function nowMs(): number {
   return typeof perf?.now === 'function' ? perf.now() : Date.now();
 }
 
-function trackFoodLogged(log: FoodLog): void {
+function trackFoodLogged(log: FoodLog, surface: LogSurface = 'app', timestamp?: string): void {
   const name = getState().profile?.display_name?.trim() || getState().onboarding.displayName?.trim() || null;
-  analytics.track('food_logged', {
-    source: log.source,
-    method: logEntryMethod(log.source),
-    protein_g: log.protein_g,
-    name,
-    timezone: deviceTimezone(),
-  });
+  analytics.track(
+    'food_logged',
+    {
+      source: log.source,
+      method: logEntryMethod(log.source),
+      surface,
+      protein_g: log.protein_g,
+      name,
+      timezone: deviceTimezone(),
+    },
+    timestamp ? { timestamp } : undefined,
+  );
   refreshClosedDay(log.log_date);
 }
 
@@ -67,6 +72,8 @@ export interface NewLogInput {
   photoUri?: string | null;
   photoStoragePath?: string | null;
   notes?: string | null;
+  /** Where the log originated (lock_screen, home_widget, app_today_recents, etc.). */
+  surface?: LogSurface;
 }
 
 export function buildLog(input: NewLogInput, userId: string, now = nowIso()): FoodLog {
@@ -117,7 +124,7 @@ export function addFoodLogs(inputs: NewLogInput[]): FoodLog[] {
     showToast('Couldn’t save that log.', { label: 'Retry', onPress: () => addFoodLogs(inputs), error: true });
     return [];
   }
-  for (const log of logs) trackFoodLogged(log);
+  logs.forEach((log, i) => trackFoodLogged(log, inputs[i]?.surface ?? 'app'));
   if (__DEV__) {
     const elapsed = nowMs() - started;
     console.log('[log] tap-to-ui', Math.round(elapsed), 'ms');
@@ -169,7 +176,14 @@ export function undoLogs(ids: string[]): void {
   }
 }
 
-export function quickAdd(args: { grams: number; name?: string; date: LocalDate; calories?: number | null }): FoodLog | undefined {
+export function quickAdd(args: {
+  grams: number;
+  name?: string;
+  date: LocalDate;
+  calories?: number | null;
+  surface?: LogSurface;
+}): FoodLog | undefined {
+  const surface = args.surface ?? 'app';
   const log = addFoodLog({
     food: {
       food_name: args.name?.trim() || 'Quick add',
@@ -189,8 +203,9 @@ export function quickAdd(args: { grams: number; name?: string; date: LocalDate; 
     },
     date: args.date,
     source: 'quick_add',
+    surface,
   });
-  if (log) analytics.track('quick_add_used', { protein_g: args.grams, named: !!args.name?.trim() });
+  if (log) analytics.track('quick_add_used', { protein_g: args.grams, named: !!args.name?.trim(), surface });
   return log;
 }
 
@@ -204,6 +219,8 @@ export function ingestWidgetQuickAdd(pending: {
   loggedAt: string;
   name?: string | null;
   calories?: number | null;
+  surface?: string | null;
+  kind?: string | null;
 }): FoodLog | undefined {
   const grams = Math.round(Number(pending.grams));
   if (!pending.id || getState().logs[pending.id]) return undefined;
@@ -213,6 +230,18 @@ export function ingestWidgetQuickAdd(pending: {
   const foodName = trimmedName || 'Quick add';
   const rawCalories = pending.calories == null ? null : Math.round(Number(pending.calories));
   const calories = rawCalories != null && Number.isFinite(rawCalories) && rawCalories >= 0 && rawCalories <= 20_000 ? rawCalories : null;
+  const isRecent = pending.kind === 'recent_food' || (!pending.kind && trimmedName.length > 0);
+  const surface: LogSurface =
+    pending.surface === 'lock_screen'
+      ? 'lock_screen'
+      : pending.surface === 'home_widget'
+        ? 'home_widget'
+        : isRecent
+          ? 'lock_screen'
+          : 'home_widget';
+  const source: LogSource = isRecent ? 'recent' : 'quick_add';
+  const trackOpts = pending.loggedAt ? { timestamp: pending.loggedAt } : undefined;
+
   persistLog({
     id: pending.id,
     user_id: getState().userId,
@@ -227,7 +256,7 @@ export function ingestWidgetQuickAdd(pending: {
     calories,
     carbs_g: null,
     fat_g: null,
-    source: 'quick_add',
+    source,
     external_provider: null,
     external_food_id: null,
     custom_food_id: null,
@@ -239,9 +268,14 @@ export function ingestWidgetQuickAdd(pending: {
     deleted_at: null,
   });
   const log = getState().logs[pending.id];
-  if (log) trackFoodLogged(log);
-  analytics.track('quick_add_used', { protein_g: grams, named: foodName !== 'Quick add' });
-  analytics.track('widget_quick_action_used', { action: 'quick_add', protein_g: grams });
+  if (log) trackFoodLogged(log, surface, pending.loggedAt);
+  if (isRecent) {
+    analytics.track('recent_food_logged', { protein_g: grams, surface }, trackOpts);
+    analytics.track('widget_quick_action_used', { action: 'recent_food', surface, protein_g: grams }, trackOpts);
+  } else {
+    analytics.track('quick_add_used', { protein_g: grams, named: foodName !== 'Quick add', surface }, trackOpts);
+    analytics.track('widget_quick_action_used', { action: 'preset_grams', surface, protein_g: grams }, trackOpts);
+  }
   return log;
 }
 
@@ -265,9 +299,9 @@ export function recentToLoggable(recent: RecentFood): LoggableFood {
 }
 
 /** One-tap re-log with the most recently used serving. */
-export function relogRecent(recent: RecentFood, date: LocalDate): FoodLog | undefined {
-  const log = addFoodLog({ food: recentToLoggable(recent), date, source: 'recent', notes: recent.notes });
-  if (log) analytics.track('recent_food_logged', { protein_g: log.protein_g });
+export function relogRecent(recent: RecentFood, date: LocalDate, surface: LogSurface = 'app'): FoodLog | undefined {
+  const log = addFoodLog({ food: recentToLoggable(recent), date, source: 'recent', notes: recent.notes, surface });
+  if (log) analytics.track('recent_food_logged', { protein_g: log.protein_g, surface });
   return log;
 }
 

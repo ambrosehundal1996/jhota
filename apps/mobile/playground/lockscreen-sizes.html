@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JOTA — Option B Twin Rings Across All iPhone Sizes</title>
+    <style>
+      :root {
+        --bg: #0f1412;
+        --panel: #18201d;
+        --border: rgba(247, 248, 243, 0.12);
+        --forest: #103b2d;
+        --ring-track: #245445;
+        --cream: #f7f8f3;
+        --lime: #b7ec92;
+        --amber: #f2c97d;
+        --coral: #eca079;
+        --muted: rgba(247, 248, 243, 0.64);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 24px 24px 56px;
+        background: var(--bg);
+        color: var(--cream);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Text", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      header {
+        max-width: 1180px;
+        margin: 0 auto 22px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 14px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+        letter-spacing: -0.02em;
+      }
+      header p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+        max-width: 650px;
+        line-height: 1.45;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .seg {
+        display: inline-flex;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .seg button {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 6px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.14s ease, color 0.14s ease;
+      }
+      .seg button:hover {
+        color: var(--cream);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--lime);
+        color: var(--forest);
+      }
+      .live-readout {
+        max-width: 1180px;
+        margin: 0 auto 16px;
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: rgba(16, 59, 45, 0.36);
+        border: 1px solid rgba(183, 236, 146, 0.18);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12.5px;
+      }
+      .live-readout strong {
+        font-variant-numeric: tabular-nums;
+      }
+      .live-readout .hint {
+        color: var(--muted);
+      }
+      .grid {
+        max-width: 1180px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .device-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 16px 20px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .device-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .device-head h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .device-head .specs {
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .ok-pill {
+        background: rgba(183, 236, 146, 0.16);
+        color: var(--lime);
+        font-size: 11px;
+        font-weight: 800;
+        padding: 3px 8px;
+        border-radius: 999px;
+      }
+      /* Simulated iOS Lock Screen Live Activity slot (strict 160pt max height) */
+      .ios-slot {
+        position: relative;
+        max-height: 160px;
+        border-radius: 24px;
+        overflow: hidden;
+        outline: 1px dashed rgba(247, 248, 243, 0.24);
+        outline-offset: 4px;
+        background: var(--forest);
+      }
+      .banner {
+        background: var(--forest);
+        color: var(--cream);
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+      }
+      .top-stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+      }
+      .ring-pair {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ring-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: none;
+      }
+      .ring-box {
+        position: relative;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .ring-box svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .ring-arc {
+        transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.22s ease;
+      }
+      .ring-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 1px;
+        pointer-events: none;
+      }
+      .ring-value {
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.025em;
+        color: var(--cream);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .ring-eyebrow {
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .ring-sublabel {
+        font-weight: 600;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .camera {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        border: 0;
+        padding: 0;
+        border-radius: 50%;
+        background: var(--lime);
+        color: var(--forest);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: transform 0.1s ease, filter 0.12s ease;
+      }
+      .camera:hover { filter: brightness(1.06); }
+      .camera:active { transform: scale(0.92); }
+      .actions {
+        display: flex;
+        width: 100%;
+      }
+      .btn {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        border-radius: 999px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-family: inherit;
+        font-weight: 800;
+        line-height: 1.05;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding: 0 6px;
+        cursor: pointer;
+        transition: transform 0.1s ease, filter 0.12s ease;
+      }
+      .btn:hover { filter: brightness(1.06); }
+      .btn:active { transform: scale(0.96); }
+      .btn.lime {
+        background: var(--lime);
+        color: var(--forest);
+      }
+      .btn.ghost {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--cream);
+        box-shadow: inset 0 0 0 1px rgba(247, 248, 243, 0.28);
+        font-weight: 600;
+      }
+      .btn span,
+      .btn small {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .btn small {
+        font-weight: 600;
+        opacity: 0.9;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Lock Screen Widget — Option B Twin Rings (All iPhone Sizes)</h1>
+        <p>
+          Renders the exact <code>LockMetrics</code> dimensions from <code>JotaWidget.swift</code> inside a strict
+          <strong>160pt max-height</strong> slot (dashed outline = iOS Live Activity ceiling). Tap
+          <strong>+20g / +30g</strong> or recent foods directly inside any widget to see rings animate live.
+        </p>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Mode">
+          <button type="button" data-mode="protein" aria-pressed="true">Protein only</button>
+          <button type="button" data-mode="both" aria-pressed="false">Protein + Calories</button>
+        </div>
+        <div class="seg" role="group" aria-label="Presets">
+          <button type="button" data-preset="zero" aria-pressed="false">0g</button>
+          <button type="button" data-preset="mid" aria-pressed="true">125g</button>
+          <button type="button" data-preset="hit" aria-pressed="false">165g Goal Hit</button>
+          <button type="button" data-preset="over" aria-pressed="false">Over Cal</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="live-readout" id="live-readout"></div>
+    <main class="grid" id="grid"></main>
+
+    <script>
+      const GOAL_MIN = 130;
+      const GOAL_MAX = 170;
+      const CAL_GOAL = 2200;
+
+      const PRESET_STATES = {
+        zero: { protein: 0, calories: 0 },
+        mid: { protein: 125, calories: 1480 },
+        hit: { protein: 165, calories: 1920 },
+        over: { protein: 155, calories: 2340 },
+      };
+
+      // Mirrors LockMetrics in apps/mobile/ios/JotaWidget/JotaWidget.swift
+      const METRICS = [
+        {
+          id: "compact",
+          name: "iPhone SE / Compact Lock Screen",
+          preset: ".compact",
+          bannerW: 292,
+          soloRing: 64,
+          twinRing: 62,
+          soloLineWidth: 6.5,
+          twinLineWidth: 6,
+          soloValueFont: 17,
+          twinValueFont: 14.5,
+          ringEyebrowFont: 7,
+          sublabelFont: 9.5,
+          sublabelGap: 3,
+          sublabelHeight: 12,
+          ringColumnWidth: 82,
+          ringGap: 12,
+          camera: 28,
+          buttonHeight: 30,
+          buttonFont: 11,
+          itemSpacing: 6,
+          sectionSpacing: 6,
+          horizontalPadding: 10,
+          verticalPadding: 8,
+        },
+        {
+          id: "regular",
+          name: "iPhone 16 / 15 / mini",
+          preset: ".regular",
+          bannerW: 344,
+          soloRing: 72,
+          twinRing: 68,
+          soloLineWidth: 7.5,
+          twinLineWidth: 7,
+          soloValueFont: 19,
+          twinValueFont: 16,
+          ringEyebrowFont: 7.5,
+          sublabelFont: 10.5,
+          sublabelGap: 3,
+          sublabelHeight: 13,
+          ringColumnWidth: 94,
+          ringGap: 18,
+          camera: 30,
+          buttonHeight: 32,
+          buttonFont: 12,
+          itemSpacing: 7,
+          sectionSpacing: 6,
+          horizontalPadding: 12,
+          verticalPadding: 8,
+        },
+        {
+          id: "roomy",
+          name: "iPhone 16 Pro / Pro Max / 18 Pro",
+          preset: ".roomy",
+          bannerW: 386,
+          soloRing: 74,
+          twinRing: 72,
+          soloLineWidth: 8,
+          twinLineWidth: 7.5,
+          soloValueFont: 20,
+          twinValueFont: 17,
+          ringEyebrowFont: 8,
+          sublabelFont: 11,
+          sublabelGap: 2,
+          sublabelHeight: 13,
+          ringColumnWidth: 104,
+          ringGap: 24,
+          camera: 32,
+          buttonHeight: 34,
+          buttonFont: 13,
+          itemSpacing: 8,
+          sectionSpacing: 7,
+          horizontalPadding: 14,
+          verticalPadding: 9,
+        },
+        {
+          id: "wide",
+          name: "iPhone Duo / Wide Lock Screen",
+          preset: ".wide",
+          bannerW: 500,
+          soloRing: 76,
+          twinRing: 74,
+          soloLineWidth: 8.5,
+          twinLineWidth: 8,
+          soloValueFont: 21,
+          twinValueFont: 18,
+          ringEyebrowFont: 8,
+          sublabelFont: 11.5,
+          sublabelGap: 2,
+          sublabelHeight: 14,
+          ringColumnWidth: 114,
+          ringGap: 32,
+          camera: 34,
+          buttonHeight: 36,
+          buttonFont: 14,
+          itemSpacing: 12,
+          sectionSpacing: 7,
+          horizontalPadding: 18,
+          verticalPadding: 8,
+        },
+      ];
+
+      const RECENT_FOODS = [
+        { name: "Protein Shake", grams: 30, calories: 160 },
+        { name: "Chicken Bowl", grams: 45, calories: 420 },
+        { name: "Greek Yogurt", grams: 20, calories: 130 },
+      ];
+
+      const state = {
+        mode: "protein",
+        activePreset: "mid",
+        protein: 125,
+        prevProtein: 125,
+        calories: 1480,
+        prevCalories: 1480,
+      };
+
+      function fmt(n) {
+        return Number(n).toLocaleString("en-US");
+      }
+
+      function renderRing({
+        progress,
+        prevProgress,
+        strokeColor,
+        valueText,
+        eyebrowText,
+        eyebrowColor,
+        sublabelText,
+        sublabelColor,
+        diameter,
+        lineWidth,
+        valueFont,
+        eyebrowFont,
+        sublabelFont,
+        sublabelGap,
+        sublabelHeight,
+        columnWidth,
+      }) {
+        const clamped = Math.min(1, Math.max(0, progress));
+        const clampedPrev = Math.min(1, Math.max(0, prevProgress));
+        const cx = diameter / 2;
+        const r = (diameter - lineWidth) / 2;
+        const circ = 2 * Math.PI * r;
+        const startOffset = circ * (1 - clampedPrev);
+        const endOffset = circ * (1 - clamped);
+
+        return `
+          <div class="ring-col" style="width:${columnWidth}px;gap:${sublabelGap}px">
+            <div class="ring-box" style="width:${diameter}px;height:${diameter}px">
+              <svg viewBox="0 0 ${diameter} ${diameter}" aria-hidden="true">
+                <circle
+                  cx="${cx}"
+                  cy="${cx}"
+                  r="${r}"
+                  fill="none"
+                  stroke="#245445"
+                  stroke-width="${lineWidth}"
+                />
+                ${
+                  clamped > 0 || clampedPrev > 0
+                    ? `<circle
+                        class="ring-arc"
+                        data-target-offset="${endOffset.toFixed(2)}"
+                        data-hide-at-zero="${clamped === 0 ? "1" : "0"}"
+                        cx="${cx}"
+                        cy="${cx}"
+                        r="${r}"
+                        fill="none"
+                        stroke="${strokeColor}"
+                        stroke-width="${lineWidth}"
+                        stroke-linecap="round"
+                        stroke-dasharray="${circ.toFixed(2)}"
+                        style="stroke-dashoffset:${startOffset.toFixed(2)};opacity:${clamped === 0 && clampedPrev === 0 ? 0 : 1}"
+                        transform="rotate(-90 ${cx} ${cx})"
+                      />`
+                    : ""
+                }
+              </svg>
+              <div class="ring-center" style="padding:0 ${Math.round(lineWidth + 3)}px">
+                <span class="ring-value" style="font-size:${valueFont}px">${valueText}</span>
+                <span class="ring-eyebrow" style="font-size:${eyebrowFont}px;color:${eyebrowColor}">${eyebrowText}</span>
+              </div>
+            </div>
+            <div class="ring-sublabel" style="height:${sublabelHeight}px;font-size:${sublabelFont}px;color:${sublabelColor}">
+              ${sublabelText}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderProteinRing(m, solo) {
+        const total = Math.max(0, state.protein);
+        const prev = Math.max(0, state.prevProtein);
+        const goalHit = total >= GOAL_MIN;
+        return renderRing({
+          progress: total / GOAL_MIN,
+          prevProgress: prev / GOAL_MIN,
+          strokeColor: "#b7ec92",
+          valueText: `${total}g`,
+          eyebrowText: "PROTEIN",
+          eyebrowColor: "#b7ec92",
+          sublabelText: goalHit ? "✓ Goal hit" : `${GOAL_MIN}–${GOAL_MAX}g`,
+          sublabelColor: goalHit ? "#b7ec92" : "rgba(247, 248, 243, 0.64)",
+          diameter: solo ? m.soloRing : m.twinRing,
+          lineWidth: solo ? m.soloLineWidth : m.twinLineWidth,
+          valueFont: solo ? m.soloValueFont : m.twinValueFont,
+          eyebrowFont: m.ringEyebrowFont,
+          sublabelFont: m.sublabelFont,
+          sublabelGap: m.sublabelGap,
+          sublabelHeight: m.sublabelHeight,
+          columnWidth: solo ? Math.max(m.ringColumnWidth, m.soloRing + 36) : m.ringColumnWidth,
+        });
+      }
+
+      function renderCalorieRing(m) {
+        const eaten = Math.max(0, state.calories);
+        const prev = Math.max(0, state.prevCalories);
+        const isOver = eaten > CAL_GOAL;
+        const over = Math.max(0, eaten - CAL_GOAL);
+        const remaining = Math.max(0, CAL_GOAL - eaten);
+        const accent = isOver ? "#eca079" : "#f2c97d";
+        return renderRing({
+          progress: eaten / CAL_GOAL,
+          prevProgress: prev / CAL_GOAL,
+          strokeColor: accent,
+          valueText: isOver ? `+${fmt(over)}` : fmt(remaining),
+          eyebrowText: isOver ? "CAL OVER" : "CAL LEFT",
+          eyebrowColor: accent,
+          sublabelText: `${fmt(eaten)} of ${fmt(CAL_GOAL)}`,
+          sublabelColor: isOver ? "#eca079" : "rgba(247, 248, 243, 0.64)",
+          diameter: m.twinRing,
+          lineWidth: m.twinLineWidth,
+          valueFont: m.twinValueFont,
+          eyebrowFont: m.ringEyebrowFont,
+          sublabelFont: m.sublabelFont,
+          sublabelGap: m.sublabelGap,
+          sublabelHeight: m.sublabelHeight,
+          columnWidth: m.ringColumnWidth,
+        });
+      }
+
+      function renderActions(m, both) {
+        if (both) {
+          return `
+            <div class="actions" style="gap:${m.itemSpacing}px">
+              ${RECENT_FOODS.map(
+                f => `
+                <button type="button" class="btn lime" data-add-p="${f.grams}" data-add-c="${f.calories}" style="height:${m.buttonHeight}px">
+                  <span style="font-size:${Math.max(10, m.buttonFont - 1)}px">${f.name}</span>
+                  <small style="font-size:${Math.max(9, m.buttonFont - 2)}px">+${f.grams}g</small>
+                </button>
+              `,
+              ).join("")}
+            </div>
+          `;
+        }
+        return `
+          <div class="actions" style="gap:${m.itemSpacing}px">
+            <button type="button" class="btn lime" data-add-p="20" data-add-c="120" style="height:${m.buttonHeight}px;font-size:${m.buttonFont}px">+20g</button>
+            <button type="button" class="btn lime" data-add-p="30" data-add-c="180" style="height:${m.buttonHeight}px;font-size:${m.buttonFont}px">+30g</button>
+            <button type="button" class="btn ghost" data-add-p="15" data-add-c="90" style="height:${m.buttonHeight}px;font-size:${m.buttonFont}px">Custom +</button>
+          </div>
+        `;
+      }
+
+      function render() {
+        const both = state.mode === "both";
+        const isOver = state.calories > CAL_GOAL;
+        const goalHit = state.protein >= GOAL_MIN;
+
+        document.getElementById("live-readout").innerHTML = `
+          <div>
+            Protein: <strong style="color:#b7ec92">${state.protein}g</strong> / ${GOAL_MIN}–${GOAL_MAX}g
+            ${goalHit ? '<span style="color:#b7ec92;font-weight:700"> · ✓ Goal hit</span>' : ""}
+            &nbsp;&nbsp;|&nbsp;&nbsp;
+            Calories: <strong style="color:${isOver ? "#eca079" : "#f2c97d"}">${fmt(state.calories)}</strong> of ${fmt(CAL_GOAL)} cal
+            ${isOver ? `(+${fmt(state.calories - CAL_GOAL)} cal over)` : `(${fmt(CAL_GOAL - state.calories)} cal left)`}
+          </div>
+          <div class="hint">Click +20g, +30g, Custom +, recent foods, or camera on any card</div>
+        `;
+
+        document.getElementById("grid").innerHTML = METRICS.map(m => {
+          const ringD = both ? m.twinRing : m.soloRing;
+          const topH = ringD + m.sublabelGap + m.sublabelHeight;
+          const totalH = m.verticalPadding * 2 + topH + m.sectionSpacing + m.buttonHeight;
+          const innerW = m.bannerW - m.horizontalPadding * 2;
+          const groupW = both
+            ? m.ringColumnWidth * 2 + m.ringGap
+            : Math.max(m.ringColumnWidth, m.soloRing + 36);
+          const camClearance = Math.round((innerW - groupW) / 2 - m.camera);
+          const camIcon = Math.round(m.camera * 0.46);
+
+          return `
+            <section class="device-card">
+              <div class="device-head">
+                <h2>${m.name} <span style="opacity:0.55;font-weight:500">(${m.preset})</span></h2>
+                <div class="specs">
+                  <span>Width: ${m.bannerW}pt</span>
+                  <span>Ring: ${ringD}pt</span>
+                  <span>Cam clearance: <strong>${camClearance}pt</strong></span>
+                  <span>Height: <strong>${totalH}pt</strong> / 160pt max</span>
+                  <span class="ok-pill">✓ Fits cleanly</span>
+                </div>
+              </div>
+              <div class="ios-slot" style="width:${m.bannerW}px">
+                <div class="banner" style="padding:${m.verticalPadding}px ${m.horizontalPadding}px;gap:${m.sectionSpacing}px">
+                  <div class="top-stage">
+                    ${
+                      both
+                        ? `<div class="ring-pair" style="gap:${m.ringGap}px">${renderProteinRing(m, false)}${renderCalorieRing(m)}</div>`
+                        : renderProteinRing(m, true)
+                    }
+                    <button
+                      type="button"
+                      class="camera"
+                      title="Snap meal (+30g, +240 cal)"
+                      data-add-p="30"
+                      data-add-c="240"
+                      style="width:${m.camera}px;height:${m.camera}px"
+                    >
+                      <svg width="${camIcon}" height="${camIcon}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M9 4.5 7.8 6H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2.8L15 4.5H9Zm3 12.2A3.7 3.7 0 1 1 15.7 13 3.7 3.7 0 0 1 12 16.7Z"/>
+                      </svg>
+                    </button>
+                  </div>
+                  ${renderActions(m, both)}
+                </div>
+              </div>
+            </section>
+          `;
+        }).join("");
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            document.querySelectorAll(".ring-arc[data-target-offset]").forEach(el => {
+              el.style.strokeDashoffset = el.dataset.targetOffset;
+              if (el.dataset.hideAtZero === "1") {
+                el.style.opacity = "0";
+              }
+            });
+          });
+        });
+      }
+
+      document.addEventListener("click", e => {
+        const modeBtn = e.target.closest("[data-mode]");
+        if (modeBtn) {
+          state.mode = modeBtn.dataset.mode;
+          state.prevProtein = state.protein;
+          state.prevCalories = state.calories;
+          document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b === modeBtn)));
+          render();
+          return;
+        }
+
+        const presetBtn = e.target.closest("[data-preset]");
+        if (presetBtn) {
+          const key = presetBtn.dataset.preset;
+          const next = PRESET_STATES[key];
+          if (!next) return;
+          state.activePreset = key;
+          state.prevProtein = state.protein;
+          state.prevCalories = state.calories;
+          state.protein = next.protein;
+          state.calories = next.calories;
+          document.querySelectorAll("[data-preset]").forEach(b => b.setAttribute("aria-pressed", String(b === presetBtn)));
+          render();
+          return;
+        }
+
+        const addBtn = e.target.closest("[data-add-p]");
+        if (addBtn) {
+          state.prevProtein = state.protein;
+          state.prevCalories = state.calories;
+          state.protein = Math.min(350, state.protein + Number(addBtn.dataset.addP));
+          state.calories = Math.min(5000, state.calories + Number(addBtn.dataset.addC));
+          state.activePreset = null;
+          document.querySelectorAll("[data-preset]").forEach(b => b.setAttribute("aria-pressed", "false"));
+          render();
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>

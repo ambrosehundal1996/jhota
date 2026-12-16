@@ -11,11 +11,21 @@ interface PendingWidgetQuickAdd {
   loggedAt: string;
   name?: string | null;
   calories?: number | null;
+  surface?: string | null;
+  kind?: string | null;
+}
+
+export interface WidgetStatus {
+  hasLockScreenActivity: boolean;
+  liveActivitiesEnabled: boolean;
+  hasHomeWidget: boolean;
+  widgetFamilies: string[];
 }
 
 interface SharedWidgetStoreModule {
   setSnapshot(json: string): Promise<boolean>;
   takePendingQuickAdds(): Promise<PendingWidgetQuickAdd[]>;
+  getWidgetStatus?(): Promise<WidgetStatus>;
 }
 
 const native: SharedWidgetStoreModule | undefined =
@@ -92,6 +102,16 @@ export async function ingestPendingWidgetLogs(): Promise<number> {
   } catch (error) {
     if (__DEV__) console.warn('[widget] ingest failed', error);
     return 0;
+  }
+}
+
+export async function getWidgetStatus(): Promise<WidgetStatus | null> {
+  if (!native?.getWidgetStatus) return null;
+  try {
+    return await native.getWidgetStatus();
+  } catch (error) {
+    if (__DEV__) console.warn('[widget] status check failed', error);
+    return null;
   }
 }
 

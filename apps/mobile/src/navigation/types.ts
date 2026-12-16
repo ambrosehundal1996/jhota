@@ -4,7 +4,18 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { LoggableFood } from '../types/models';
 
 /** Where a logging flow was launched from (analytics only). */
-export type LaunchSource = 'widget' | 'notification' | 'today' | 'history' | 'onboarding' | 'progress' | undefined;
+export type LaunchSource =
+  | 'widget'
+  | 'home_widget'
+  | 'lock_screen'
+  | 'dynamic_island'
+  | 'lock_screen_control'
+  | 'notification'
+  | 'today'
+  | 'history'
+  | 'onboarding'
+  | 'progress'
+  | undefined;
 
 interface LogContext {
   date?: LocalDate;
@@ -55,6 +66,8 @@ export type RootStackParamList = {
   DisplayName: undefined;
   CalorieGoal: undefined;
   WidgetPreview: undefined;
+  DevPlayground: undefined;
+  DevOnboarding: NavigatorScreenParams<OnboardingStackParamList> | undefined;
 };
 
 export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;

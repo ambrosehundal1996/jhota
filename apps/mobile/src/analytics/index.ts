@@ -1,9 +1,15 @@
 import { appConfig } from '../config';
 import { getState, LOCAL_USER_ID, useAppStore } from '../state/appStore';
-import { deviceTimezone, type AnalyticsAdapter, type AnalyticsEvent, type AnalyticsProps } from './events';
+import {
+  deviceTimezone,
+  type AnalyticsAdapter,
+  type AnalyticsEvent,
+  type AnalyticsProps,
+  type AnalyticsTrackOptions,
+} from './events';
 
-export type { AnalyticsEvent, AnalyticsProps, LogEntryMethod } from './events';
-export { deviceTimezone, logEntryMethod } from './events';
+export type { AnalyticsEvent, AnalyticsProps, AnalyticsTrackOptions, LogEntryMethod, LogSurface } from './events';
+export { deviceTimezone, logEntryMethod, surfaceFromLaunchSource } from './events';
 
 const consoleAdapter: AnalyticsAdapter = {
   track: (event, props) => {
@@ -19,8 +25,27 @@ function maskKey(key: string): string {
   return `${key.slice(0, 7)}…${key.slice(-4)}`;
 }
 
+/** PostHog's default Person Display Name checks `email`, `name`, `username` (not `$name`). */
+export function buildPostHogPersonSet(traits: AnalyticsProps): AnalyticsProps {
+  const rawName =
+    (typeof traits.name === 'string' && traits.name.trim()) ||
+    (typeof traits.$name === 'string' && traits.$name.trim()) ||
+    (typeof traits.display_name === 'string' && traits.display_name.trim()) ||
+    null;
+  const set: AnalyticsProps = {};
+  for (const [key, value] of Object.entries(traits)) {
+    if (value !== undefined && value !== null) set[key] = value;
+  }
+  if (rawName) {
+    set.name = rawName;
+    set.$name = rawName;
+    set.display_name = rawName;
+  }
+  return set;
+}
+
 /** PostHog capture API over fetch; no SDK so the vendor stays swappable. */
-function posthogAdapter(apiKey: string, host: string): AnalyticsAdapter {
+export function posthogAdapter(apiKey: string, host: string): AnalyticsAdapter {
   const endpoint = `${host.replace(/\/$/, '')}/capture/`;
   console.log(`[posthog] enabled host=${host} key=${maskKey(apiKey)}`);
 
@@ -39,25 +64,29 @@ function posthogAdapter(apiKey: string, host: string): AnalyticsAdapter {
   };
 
   return {
-    track: (event, props, distinctId) => {
-      const name = typeof props.name === 'string' ? props.name : undefined;
+    track: (event, props, distinctId, opts) => {
+      const name = typeof props.name === 'string' && props.name.trim() ? props.name.trim() : undefined;
       const timezone = typeof props.timezone === 'string' ? props.timezone : undefined;
+      const $set = buildPostHogPersonSet({
+        ...(name ? { name } : {}),
+        ...(timezone ? { timezone } : {}),
+      });
       return void send(event, {
         event,
         distinct_id: distinctId,
         properties: {
           ...props,
           $lib: 'jota-ios',
-          $set: {
-            ...(name ? { $name: name, display_name: name } : {}),
-            ...(timezone ? { timezone } : {}),
-          },
+          ...(Object.keys($set).length ? { $set } : {}),
         },
-        timestamp: new Date().toISOString(),
+        timestamp: opts?.timestamp ?? new Date().toISOString(),
       });
     },
-    identify: (distinctId, traits) =>
-      void send('$identify', { event: '$identify', distinct_id: distinctId, properties: { $set: traits } }),
+    identify: (distinctId, traits) => {
+      const $set = buildPostHogPersonSet(traits);
+      if (!Object.keys($set).length) return;
+      void send('$identify', { event: '$identify', distinct_id: distinctId, properties: { $set } });
+    },
   };
 }
 
@@ -78,26 +107,32 @@ function personKey(): string {
   return `${userId}:${currentDisplayName() ?? ''}:${deviceTimezone()}`;
 }
 
-function personTraits(): AnalyticsProps {
+function personTraits(extra: AnalyticsProps = {}): AnalyticsProps {
   const name = currentDisplayName();
-  return { $name: name, display_name: name, timezone: deviceTimezone() };
+  return buildPostHogPersonSet({
+    ...(name ? { name } : {}),
+    timezone: deviceTimezone(),
+    ...extra,
+  });
 }
 
 export const analytics = {
-  track(event: AnalyticsEvent, props: AnalyticsProps = {}) {
+  track(event: AnalyticsEvent, props: AnalyticsProps = {}, opts?: AnalyticsTrackOptions) {
     const distinctId = getState().userId;
     const name = currentDisplayName();
     const next = { timezone: deviceTimezone(), ...(name ? { name } : {}), ...props };
-    for (const adapter of adapters) adapter.track(event, next, distinctId);
+    for (const adapter of adapters) adapter.track(event, next, distinctId, opts);
   },
   identify(distinctId: string, traits: AnalyticsProps = {}) {
     if (!distinctId || distinctId === LOCAL_USER_ID) return;
-    for (const adapter of adapters) adapter.identify(distinctId, traits);
+    const normalized = buildPostHogPersonSet(traits);
+    if (!Object.keys(normalized).length) return;
+    for (const adapter of adapters) adapter.identify(distinctId, normalized);
   },
-  /** Bind this device's user to a PostHog person so People and HogQL can show a name. */
-  identifyCurrentUser() {
+  /** Bind this device's user to a PostHog person so People and HogQL show their name. */
+  identifyCurrentUser(extraTraits: AnalyticsProps = {}) {
     const { userId } = getState();
-    analytics.identify(userId, personTraits());
+    analytics.identify(userId, personTraits(extraTraits));
   },
   /** Re-identifies when Apple linking or a display-name edit changes who this device is. */
   startPersonSync(): () => void {

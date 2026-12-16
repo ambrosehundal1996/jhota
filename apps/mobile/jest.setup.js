@@ -12,6 +12,7 @@ jest.mock('./src/analytics', () => ({
   },
   logEntryMethod: jest.requireActual('./src/analytics/events').logEntryMethod,
   deviceTimezone: jest.requireActual('./src/analytics/events').deviceTimezone,
+  surfaceFromLaunchSource: jest.requireActual('./src/analytics/events').surfaceFromLaunchSource,
 }));
 jest.mock('./src/services/haptics', () => ({
   haptic: jest.fn(),

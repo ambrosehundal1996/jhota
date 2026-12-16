@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { WeightUnit } from '@jota/domain';
-import React, { useState } from 'react';
-import { Alert, Linking, StyleSheet, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, ListGroup, ListRow, Screen, SectionLabel, SegmentedControl, showToast } from '../../components';
 import { appConfig } from '../../config';
 import { goalTitle } from '../../features/goalTypes';
@@ -37,6 +37,17 @@ export function ProfileScreen() {
   const prefs = useAppStore(s => s.notificationPrefs);
   const subscription = useAppStore(s => s.subscription);
   const [busy, setBusy] = useState<string | null>(null);
+  const labTaps = useRef({ count: 0, at: 0 });
+
+  const onSecretTap = () => {
+    const now = Date.now();
+    const count = now - labTaps.current.at < 1500 ? labTaps.current.count + 1 : 1;
+    labTaps.current = { count, at: now };
+    if (count >= 5) {
+      labTaps.current = { count: 0, at: 0 };
+      navigation.navigate('DevPlayground');
+    }
+  };
 
   if (!profile) return null;
   const billing = subscriptions.isConfigured();
@@ -74,9 +85,11 @@ export function ProfileScreen() {
 
   return (
     <Screen edges={['top']}>
-      <AppText variant="title" accessibilityRole="header" style={styles.title}>
-        Profile
-      </AppText>
+      <Pressable onPress={onSecretTap}>
+        <AppText variant="title" accessibilityRole="header" style={styles.title}>
+          Profile
+        </AppText>
+      </Pressable>
       <View style={styles.identity}>
         <View style={styles.avatar}>
           <AppText variant="bodyStrong" tone="secondary">

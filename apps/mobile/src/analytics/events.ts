@@ -69,11 +69,29 @@ export type AnalyticsProps = Record<string, string | number | boolean | null | u
 /** Coarse bucket for dashboards. Raw `source` stays on the event for detail. */
 export type LogEntryMethod = 'ai' | 'quick_add' | 'search' | 'manual';
 
+/** Where a log or quick action originated (Lock Screen vs Home widget vs in-app surfaces). */
+export type LogSurface =
+  | 'lock_screen'
+  | 'dynamic_island'
+  | 'lock_screen_control'
+  | 'home_widget'
+  | 'app_today_recents'
+  | 'app_log_sheet_recents'
+  | 'app';
+
 export function logEntryMethod(source: string): LogEntryMethod {
   if (source === 'ai_photo') return 'ai';
   if (source === 'quick_add') return 'quick_add';
   if (source === 'search') return 'search';
   return 'manual';
+}
+
+export function surfaceFromLaunchSource(src?: string | null): LogSurface {
+  if (src === 'lock_screen') return 'lock_screen';
+  if (src === 'dynamic_island') return 'dynamic_island';
+  if (src === 'lock_screen_control') return 'lock_screen_control';
+  if (src === 'home_widget' || src === 'widget') return 'home_widget';
+  return 'app';
 }
 
 /** IANA zone at event time, e.g. America/Los_Angeles. */
@@ -85,7 +103,12 @@ export function deviceTimezone(): string {
   }
 }
 
+export interface AnalyticsTrackOptions {
+  /** Override event timestamp (ISO-8601), e.g. when flushing deferred Lock Screen logs. */
+  timestamp?: string;
+}
+
 export interface AnalyticsAdapter {
-  track(event: AnalyticsEvent, props: AnalyticsProps, distinctId: string): void;
+  track(event: AnalyticsEvent, props: AnalyticsProps, distinctId: string, opts?: AnalyticsTrackOptions): void;
   identify(distinctId: string, traits: AnalyticsProps): void;
 }

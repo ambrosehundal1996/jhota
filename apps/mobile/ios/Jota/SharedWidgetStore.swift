@@ -1,3 +1,4 @@
+import ActivityKit
 import Foundation
 import WidgetKit
 
@@ -41,8 +42,47 @@ class SharedWidgetStore: NSObject {
         ]
         if let name = item.name { row["name"] = name }
         if let calories = item.calories { row["calories"] = calories }
+        if let surface = item.surface { row["surface"] = surface }
+        if let kind = item.kind { row["kind"] = kind }
         return row
       }
     )
+  }
+
+  @objc(getWidgetStatus:rejecter:)
+  func getWidgetStatus(
+    _ resolve: @escaping RCTPromiseResolveBlock,
+    rejecter reject: @escaping RCTPromiseRejectBlock
+  ) {
+    let hasLockScreenActivity = !Activity<ProteinActivityAttributes>.activities.isEmpty
+    let liveActivitiesEnabled = ActivityAuthorizationInfo().areActivitiesEnabled
+    WidgetCenter.shared.getCurrentConfigurations { result in
+      let families: [String]
+      switch result {
+      case .success(let infos):
+        families = Array(Set(infos.map { Self.familyName($0.family) })).sorted()
+      case .failure:
+        families = []
+      }
+      resolve([
+        "hasLockScreenActivity": hasLockScreenActivity,
+        "liveActivitiesEnabled": liveActivitiesEnabled,
+        "hasHomeWidget": !families.isEmpty,
+        "widgetFamilies": families,
+      ])
+    }
+  }
+
+  private static func familyName(_ family: WidgetFamily) -> String {
+    switch family {
+    case .systemSmall: return "systemSmall"
+    case .systemMedium: return "systemMedium"
+    case .systemLarge: return "systemLarge"
+    case .systemExtraLarge: return "systemExtraLarge"
+    case .accessoryCircular: return "accessoryCircular"
+    case .accessoryRectangular: return "accessoryRectangular"
+    case .accessoryInline: return "accessoryInline"
+    @unknown default: return "unknown"
+    }
   }
 }

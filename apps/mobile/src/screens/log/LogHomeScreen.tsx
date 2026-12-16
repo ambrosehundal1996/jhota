@@ -110,7 +110,7 @@ export function LogHomeScreen({ navigation, route }: LogScreenProps<'LogHome'>) 
                   navigation.navigate('FoodDetail', { ...ctx, mode: 'add', food: recentToLoggable(recent), source: 'recent' })
                 }
                 onAdd={() => {
-                  const log = relogRecent(recent, date);
+                  const log = relogRecent(recent, date, 'app_log_sheet_recents');
                   if (!log) return;
                   added(recent.food_name, log.protein_g, [log.id]);
                   closeLog(navigation);

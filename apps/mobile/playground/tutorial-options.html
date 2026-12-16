@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JOTA — First-Time 4-Step Tutorial (Options A, B, C)</title>
+    <style>
+      :root {
+        --bg: #eef2ec;
+        --cream: #f7f8f3;
+        --surface: #e8efe9;
+        --surface-raised: #ffffff;
+        --border: #dce6de;
+        --text: #172b20;
+        --text-sec: #4a6356;
+        --text-ter: #5c7468;
+        --forest: #103b2d;
+        --forest-surface: #1c4d3d;
+        --accent: #174b38;
+        --accent-tint: #d2e5d9;
+        --lime: #b7ec92;
+        --hero-muted: #d2e5d9;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 28px 24px 64px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      header.page-head {
+        max-width: 1260px;
+        margin: 0 auto 24px;
+      }
+      header.page-head h1 {
+        margin: 0 0 6px;
+        font-size: 25px;
+        letter-spacing: -0.03em;
+      }
+      header.page-head p {
+        margin: 0;
+        color: var(--text-sec);
+        font-size: 14px;
+        max-width: 780px;
+        line-height: 1.45;
+      }
+      .grid {
+        max-width: 1260px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+        gap: 26px;
+        align-items: start;
+      }
+      .option {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .option-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .option h2 {
+        margin: 0;
+        font-size: 17px;
+        letter-spacing: -0.02em;
+      }
+      .option p.desc {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-sec);
+        line-height: 1.4;
+      }
+      .replay-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-raised);
+        color: var(--forest);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .replay-btn:hover { background: var(--accent-tint); }
+
+      /* Phone shell */
+      .phone {
+        position: relative;
+        background: var(--cream);
+        border: 8px solid #1a241f;
+        border-radius: 38px;
+        overflow: hidden;
+        box-shadow: 0 18px 40px rgba(16, 59, 45, 0.14);
+        height: 680px;
+        display: flex;
+        flex-direction: column;
+      }
+      .status-bar {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 22px 4px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .today-bg {
+        padding: 6px 16px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        flex: 1;
+      }
+      .top-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .eyebrow {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-ter);
+      }
+      .title {
+        margin: 2px 0 0;
+        font-size: 25px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+      .streak {
+        background: var(--surface);
+        color: var(--accent);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 999px;
+      }
+      .pills {
+        display: flex;
+        gap: 7px;
+        border-radius: 14px;
+      }
+      .pill {
+        flex: 1;
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        border-radius: 13px;
+        padding: 7px 8px;
+      }
+      .pill.active {
+        background: var(--forest);
+        border-color: var(--forest);
+        color: var(--cream);
+      }
+      .pill .d { font-size: 10px; font-weight: 700; opacity: 0.72; }
+      .pill .g { font-size: 13px; font-weight: 800; margin-top: 2px; }
+      .pill.active .g span { color: var(--lime); }
+
+      .hero {
+        background: var(--forest);
+        color: var(--cream);
+        border-radius: 20px;
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .hero .big { font-size: 36px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+      .hero .big span { font-size: 17px; color: var(--hero-muted); }
+      .hero .sub { font-size: 11px; color: var(--hero-muted); }
+      .bar {
+        position: relative;
+        height: 9px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.92);
+        overflow: hidden;
+      }
+      .bar .zone { position: absolute; left: 68%; width: 14%; top: 0; bottom: 0; background: rgba(183, 236, 146, 0.5); }
+      .bar .fill { position: absolute; left: 0; width: 48%; top: 0; bottom: 0; background: var(--lime); border-radius: 99px; }
+      .hero .status { font-size: 13px; font-weight: 700; }
+
+      .plus-wrap {
+        display: flex;
+        justify-content: center;
+        padding: 4px 0;
+      }
+      .plus-btn {
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: white;
+        display: grid;
+        place-items: center;
+        font-size: 34px;
+        font-weight: 400;
+        box-shadow: 0 8px 20px rgba(16, 59, 45, 0.25);
+      }
+      .foods {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .food-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+      }
+      .food-row:last-child { border-bottom: 0; }
+      .food-row strong { color: var(--accent); }
+
+      .tab-bar {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-top: 1px solid var(--border);
+        background: var(--cream);
+        padding: 8px 6px 14px;
+        text-align: center;
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--text-ter);
+      }
+      .tab-bar .on { color: var(--accent); }
+
+      /* Dim overlay + spotlight mechanics */
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(16, 59, 45, 0.62);
+        z-index: 10;
+        transition: opacity 0.2s ease;
+      }
+      .spotlight {
+        position: relative;
+        z-index: 20;
+        box-shadow: 0 0 0 4px var(--lime), 0 0 0 9999px rgba(16, 59, 45, 0.64);
+        border-radius: 20px;
+      }
+      .spotlight-circle {
+        position: relative;
+        z-index: 20;
+        box-shadow: 0 0 0 4px var(--lime), 0 0 0 9999px rgba(16, 59, 45, 0.64);
+        border-radius: 50%;
+      }
+      .spotlight-pill {
+        position: relative;
+        z-index: 20;
+        box-shadow: 0 0 0 4px var(--lime), 0 0 0 9999px rgba(16, 59, 45, 0.64);
+        border-radius: 14px;
+      }
+
+      /* Floating tooltip for Spotlight */
+      .tooltip {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        z-index: 30;
+        background: var(--surface-raised);
+        border-radius: 20px;
+        padding: 15px 16px;
+        box-shadow: 0 16px 36px rgba(10, 34, 26, 0.34);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .tip-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .step-badge {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--accent);
+        background: var(--accent-tint);
+        padding: 3px 8px;
+        border-radius: 999px;
+      }
+      .skip-btn {
+        border: 0;
+        background: transparent;
+        color: var(--text-ter);
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 2px 4px;
+      }
+      .skip-btn:hover { color: var(--text); }
+      .tip-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--text);
+      }
+      .tip-body {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-sec);
+        line-height: 1.4;
+      }
+      .tip-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 4px;
+      }
+      .dots {
+        display: flex;
+        gap: 5px;
+      }
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 99px;
+        background: var(--border);
+        transition: width 0.2s ease, background 0.2s ease;
+      }
+      .dot.on {
+        width: 18px;
+        background: var(--forest);
+      }
+      .next-btn {
+        border: 0;
+        background: var(--forest);
+        color: var(--cream);
+        font-size: 13px;
+        font-weight: 700;
+        padding: 8px 16px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .next-btn:hover { background: #174b38; }
+
+      /* Bottom Sheet (Option B & Hybrid steps 3-4) */
+      .sheet {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: 12px;
+        z-index: 30;
+        background: var(--surface-raised);
+        border-radius: 26px;
+        padding: 18px 18px 16px;
+        box-shadow: 0 18px 44px rgba(10, 34, 26, 0.36);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .sheet-visual {
+        background: var(--forest);
+        color: var(--cream);
+        border-radius: 18px;
+        padding: 14px;
+        min-height: 136px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+      }
+      .mini-row {
+        display: flex;
+        gap: 6px;
+      }
+      .mini-chip {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        padding: 8px 6px;
+        text-align: center;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .mini-chip.lime {
+        background: var(--lime);
+        color: var(--forest);
+      }
+      .done-banner {
+        position: absolute;
+        bottom: 66px;
+        left: 16px;
+        right: 16px;
+        z-index: 5;
+        background: var(--accent-tint);
+        color: var(--forest);
+        border-radius: 14px;
+        padding: 10px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-head">
+      <h1>First-Time 4-Step Tutorial — Options A, B, and C</h1>
+      <p>
+        Click <strong>Next</strong>, <strong>Skip</strong>, or <strong>Replay</strong> on each phone to test all three
+        styles. Each walkthrough takes &lt;15 seconds, triggers once right after onboarding, and can always be replayed from
+        <strong>Profile → How Jota works</strong>.
+      </p>
+    </header>
+
+    <main class="grid">
+      <!-- Option A -->
+      <section class="option">
+        <div class="option-head">
+          <h2>A. Spotlight Coach Marks</h2>
+          <button class="replay-btn" data-replay="a">Replay</button>
+        </div>
+        <p class="desc">
+          Highlights the real elements on Today one by one with a dimmed backdrop and floating tooltip.
+        </p>
+        <div class="phone" id="phone-a"></div>
+      </section>
+
+      <!-- Option B -->
+      <section class="option">
+        <div class="option-head">
+          <h2>B. 4-Card Swipeable Sheet</h2>
+          <button class="replay-btn" data-replay="b">Replay</button>
+        </div>
+        <p class="desc">
+          Clean bottom sheet over Today with 4 mini-visual cards. Identical experience on first launch and replay from Profile.
+        </p>
+        <div class="phone" id="phone-b"></div>
+      </section>
+
+      <!-- Option C -->
+      <section class="option">
+        <div class="option-head">
+          <h2>C. Hybrid (Spotlight + Cards)</h2>
+          <button class="replay-btn" data-replay="c">Replay</button>
+        </div>
+        <p class="desc">
+          Steps 1–2 spotlight the real Range card &amp; + button on Today; Steps 3–4 switch to visual cards for Progress &amp; Lock Screen widget.
+        </p>
+        <div class="phone" id="phone-c"></div>
+      </section>
+    </main>
+
+    <script>
+      const STEPS_A = [
+        {
+          target: "hero",
+          top: "330px",
+          title: "Hit your daily range",
+          body: "Reaching the minimum (140g) counts as Goal Hit. Going over max is never a failure.",
+        },
+        {
+          target: "plus",
+          top: "185px",
+          title: "Log in seconds",
+          body: "Tap + to snap a meal photo with AI, scan a barcode, search foods, or quick-add grams.",
+        },
+        {
+          target: "pills",
+          top: "198px",
+          title: "Scroll to past days",
+          body: "Swipe the day pills anytime to check what you ate or log a forgotten meal.",
+        },
+        {
+          target: "tab",
+          top: "400px",
+          title: "Track streaks & add widget",
+          body: "Check weekly charts in Progress, and add Jota’s Lock Screen speedometer for 1-tap logging.",
+        },
+      ];
+
+      const STEPS_B = [
+        {
+          title: "Your daily protein range",
+          body: "Reaching your minimum counts as Goal Hit. Scroll the day pills at the top to check or log past days.",
+          visual: `
+            <div style="display:flex;justify-content:space-between;align-items:baseline">
+              <strong style="font-size:28px;letter-spacing:-0.04em">95<span style="font-size:14px;color:var(--hero-muted)">g</span></strong>
+              <span style="font-size:11px;color:var(--lime);font-weight:700">Goal 140–160g</span>
+            </div>
+            <div class="bar"><div class="zone"></div><div class="fill"></div></div>
+            <div class="mini-row" style="margin-top:4px">
+              <div class="mini-chip">Mon 7 · 108g</div>
+              <div class="mini-chip">Tue 8 · 148g ✓</div>
+              <div class="mini-chip lime">Today · 95g</div>
+            </div>
+          `,
+        },
+        {
+          title: "Log any meal in seconds",
+          body: "Tap the + button to snap a meal photo (AI), scan a barcode, search foods, or quick-add grams.",
+          visual: `
+            <div class="mini-row">
+              <div class="mini-chip lime">📷 AI Photo</div>
+              <div class="mini-chip">🔍 Search</div>
+            </div>
+            <div class="mini-row">
+              <div class="mini-chip">⚡ Quick +20g</div>
+              <div class="mini-chip">▦ Barcode</div>
+            </div>
+          `,
+        },
+        {
+          title: "Consistency over perfection",
+          body: "See weekly trends and streaks in Progress. Turn on Weekly Adaptive Range in Profile to automatically balance ahead/behind days.",
+          visual: `
+            <div style="display:flex;align-items:flex-end;gap:8px;height:68px;padding:0 6px">
+              <div style="flex:1;height:52%;background:rgba(247,248,243,0.35);border-radius:6px"></div>
+              <div style="flex:1;height:88%;background:var(--lime);border-radius:6px"></div>
+              <div style="flex:1;height:78%;background:var(--lime);border-radius:6px"></div>
+              <div style="flex:1;height:95%;background:var(--lime);border-radius:6px"></div>
+              <div style="flex:1;height:62%;background:rgba(247,248,243,0.55);border-radius:6px"></div>
+            </div>
+            <div style="font-size:11px;color:var(--hero-muted);text-align:center">🔥 3-day goal streak · Optional weekly adaptive range</div>
+          `,
+        },
+        {
+          title: "Add the Lock Screen widget",
+          body: "See your protein speedometer at a glance and log your recent foods or +20g/+30g without even opening the app.",
+          visual: `
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-size:10px;color:var(--lime);font-weight:800;letter-spacing:0.08em">LOCK SCREEN</div>
+                <div style="font-size:22px;font-weight:800;margin-top:2px">125g</div>
+              </div>
+              <div style="font-size:11px;color:var(--hero-muted);text-align:right">0 ··· 100 ··· 200<br/>Speedometer dial</div>
+            </div>
+            <div class="mini-row" style="margin-top:4px">
+              <div class="mini-chip lime">+20g</div>
+              <div class="mini-chip lime">+30g</div>
+              <div class="mini-chip">Custom +</div>
+            </div>
+          `,
+        },
+      ];
+
+      const state = { a: 0, b: 0, c: 0 };
+
+      function baseTodayMarkup(highlight) {
+        return `
+          <div class="status-bar"><span>9:41</span><span>5G · 100%</span></div>
+          <div class="today-bg">
+            <div class="top-row">
+              <div>
+                <div class="eyebrow">Wednesday, Dec 9</div>
+                <div class="title">Today</div>
+              </div>
+              <div class="streak">🔥 3 days</div>
+            </div>
+            <div class="pills ${highlight === "pills" ? "spotlight-pill" : ""}">
+              <div class="pill"><div class="d">Mon 7</div><div class="g">108g</div></div>
+              <div class="pill"><div class="d">Tue 8</div><div class="g">148g ✓</div></div>
+              <div class="pill active"><div class="d">Today</div><div class="g">95g</div></div>
+              <div class="pill" style="opacity:0.4"><div class="d">Thu 10</div><div class="g">—</div></div>
+            </div>
+            <div class="hero ${highlight === "hero" ? "spotlight" : ""}">
+              <div class="big">95<span>g</span></div>
+              <div class="sub">Protein consumed today · Your daily range: 140–160g</div>
+              <div class="bar"><div class="zone"></div><div class="fill"></div></div>
+              <div class="status">45g until you reach your goal.</div>
+            </div>
+            <div class="plus-wrap">
+              <div class="plus-btn ${highlight === "plus" ? "spotlight-circle" : ""}">+</div>
+            </div>
+            <div class="foods">
+              <div class="food-row"><span>Greek yogurt &amp; whey</span><strong>45g</strong></div>
+              <div class="food-row"><span>Wings</span><strong>50g</strong></div>
+            </div>
+          </div>
+          <div class="tab-bar ${highlight === "tab" ? "spotlight-pill" : ""}">
+            <div class="on">Today</div>
+            <div>Progress</div>
+            <div>Feedback</div>
+            <div>Profile</div>
+          </div>
+        `;
+      }
+
+      function dotsHtml(step) {
+        return [0, 1, 2, 3].map(i => `<span class="dot ${i === step ? "on" : ""}"></span>`).join("");
+      }
+
+      function renderA() {
+        const s = state.a;
+        const host = document.getElementById("phone-a");
+        if (s === null) {
+          host.innerHTML = `
+            ${baseTodayMarkup(null)}
+            <div class="done-banner">
+              <span>Guide completed!</span>
+              <button class="replay-btn" data-replay="a">Replay</button>
+            </div>
+          `;
+          return;
+        }
+        const cfg = STEPS_A[s];
+        host.innerHTML = `
+          ${baseTodayMarkup(cfg.target)}
+          <div class="tooltip" style="top:${cfg.top}">
+            <div class="tip-top">
+              <span class="step-badge">Step ${s + 1} of 4</span>
+              <button class="skip-btn" data-skip="a">Skip</button>
+            </div>
+            <h3 class="tip-title">${cfg.title}</h3>
+            <p class="tip-body">${cfg.body}</p>
+            <div class="tip-actions">
+              <div class="dots">${dotsHtml(s)}</div>
+              <button class="next-btn" data-next="a">${s === 3 ? "Got it" : "Next"}</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderB() {
+        const s = state.b;
+        const host = document.getElementById("phone-b");
+        if (s === null) {
+          host.innerHTML = `
+            ${baseTodayMarkup(null)}
+            <div class="done-banner">
+              <span>Guide completed!</span>
+              <button class="replay-btn" data-replay="b">Replay</button>
+            </div>
+          `;
+          return;
+        }
+        const cfg = STEPS_B[s];
+        host.innerHTML = `
+          ${baseTodayMarkup(null)}
+          <div class="scrim"></div>
+          <div class="sheet">
+            <div class="tip-top">
+              <span class="step-badge">Step ${s + 1} of 4</span>
+              <button class="skip-btn" data-skip="b">Skip</button>
+            </div>
+            <div class="sheet-visual">${cfg.visual}</div>
+            <h3 class="tip-title">${cfg.title}</h3>
+            <p class="tip-body">${cfg.body}</p>
+            <div class="tip-actions">
+              <div class="dots">${dotsHtml(s)}</div>
+              <button class="next-btn" data-next="b">${s === 3 ? "Got it" : "Next"}</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderC() {
+        const s = state.c;
+        const host = document.getElementById("phone-c");
+        if (s === null) {
+          host.innerHTML = `
+            ${baseTodayMarkup(null)}
+            <div class="done-banner">
+              <span>Guide completed!</span>
+              <button class="replay-btn" data-replay="c">Replay</button>
+            </div>
+          `;
+          return;
+        }
+        if (s < 2) {
+          const cfg = STEPS_A[s];
+          host.innerHTML = `
+            ${baseTodayMarkup(cfg.target)}
+            <div class="tooltip" style="top:${cfg.top}">
+              <div class="tip-top">
+                <span class="step-badge">Step ${s + 1} of 4</span>
+                <button class="skip-btn" data-skip="c">Skip</button>
+              </div>
+              <h3 class="tip-title">${cfg.title}</h3>
+              <p class="tip-body">${cfg.body}</p>
+              <div class="tip-actions">
+                <div class="dots">${dotsHtml(s)}</div>
+                <button class="next-btn" data-next="c">Next</button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+        const cfg = STEPS_B[s];
+        host.innerHTML = `
+          ${baseTodayMarkup(null)}
+          <div class="scrim"></div>
+          <div class="sheet">
+            <div class="tip-top">
+              <span class="step-badge">Step ${s + 1} of 4</span>
+              <button class="skip-btn" data-skip="c">Skip</button>
+            </div>
+            <div class="sheet-visual">${cfg.visual}</div>
+            <h3 class="tip-title">${cfg.title}</h3>
+            <p class="tip-body">${cfg.body}</p>
+            <div class="tip-actions">
+              <div class="dots">${dotsHtml(s)}</div>
+              <button class="next-btn" data-next="c">${s === 3 ? "Got it" : "Next"}</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAll() {
+        renderA();
+        renderB();
+        renderC();
+      }
+
+      document.addEventListener("click", e => {
+        const next = e.target.closest("[data-next]");
+        if (next) {
+          const k = next.dataset.next;
+          state[k] = state[k] >= 3 ? null : state[k] + 1;
+          renderAll();
+          return;
+        }
+        const skip = e.target.closest("[data-skip]");
+        if (skip) {
+          state[skip.dataset.skip] = null;
+          renderAll();
+          return;
+        }
+        const replay = e.target.closest("[data-replay]");
+        if (replay) {
+          state[replay.dataset.replay] = 0;
+          renderAll();
+        }
+      });
+
+      renderAll();
+    </script>
+  </body>
+</html>

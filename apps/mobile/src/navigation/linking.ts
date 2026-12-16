@@ -1,7 +1,7 @@
 import notifee from '@notifee/react-native';
 import type { LinkingOptions } from '@react-navigation/native';
 import { Linking } from 'react-native';
-import { analytics } from '../analytics';
+import { analytics, surfaceFromLaunchSource } from '../analytics';
 import { getInitialNotificationLink, linkFromNotificationEvent } from '../services/notifications/reminders';
 import type { RootStackParamList } from './types';
 
@@ -15,18 +15,24 @@ const ACTIONS: Record<string, string> = {
   log: 'log',
 };
 
-/** Widget links carry ?src=widget so taps are attributable without extra native code. */
+const WIDGET_SOURCES = new Set(['widget', 'home_widget', 'lock_screen', 'dynamic_island', 'lock_screen_control']);
+
+/** Widget & Lock Screen links carry ?src=<surface> so taps are attributable without extra native code. */
 export function trackIncomingUrl(url: string): void {
   const match = url.match(/^jota:\/\/([^?]*)(?:\?(.*))?$/);
   if (!match) return;
   const path = (match[1] ?? '').replace(/\/$/, '');
-  const src = new URLSearchParams(match[2] ?? '').get('src');
-  if (src === 'widget') {
-    analytics.track('widget_opened', { path });
+  const params = new URLSearchParams(match[2] ?? '');
+  const src = params.get('src');
+  const family = params.get('family');
+  const surface = surfaceFromLaunchSource(src);
+  if (src && WIDGET_SOURCES.has(src)) {
+    const widgetProps = { surface, ...(family ? { widget_family: family } : {}) };
+    analytics.track('widget_opened', { path, ...widgetProps });
     const action = ACTIONS[path];
-    if (action && action !== 'log') analytics.track('widget_quick_action_used', { action });
+    if (action && action !== 'log') analytics.track('widget_quick_action_used', { action, ...widgetProps });
   }
-  if (path.startsWith('log')) analytics.track('log_started', { from: src ?? 'link', path });
+  if (path.startsWith('log')) analytics.track('log_started', { from: src ?? 'link', surface, path });
 }
 
 export const linking: LinkingOptions<RootStackParamList> = {
@@ -53,6 +59,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
         },
       },
       Day: 'day/:date',
+      DevPlayground: '_lab',
     },
   },
   async getInitialURL() {

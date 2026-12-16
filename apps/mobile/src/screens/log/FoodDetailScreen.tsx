@@ -1,6 +1,7 @@
 import { parseOptionalCalories } from '@jota/domain';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { surfaceFromLaunchSource } from '../../analytics';
 import {
   AppText,
   Button,
@@ -41,7 +42,7 @@ export function FoodDetailScreen({ navigation, route }: LogScreenProps<'FoodDeta
 
 function AddFood({ navigation, route }: Pick<LogScreenProps<'FoodDetail'>, 'navigation' | 'route'>) {
   const params = route.params as Extract<LogScreenProps<'FoodDetail'>['route']['params'], { mode: 'add' }>;
-  const { date, isToday } = useLogContext(params);
+  const { date, isToday, src } = useLogContext(params);
   const [food, setFood] = useState<LoggableFood>(params.food);
   const [servings, setServings] = useState(params.servings ?? 1);
   const [proteinText, setProteinText] = useState(() => trimNumber(round1(params.food.protein_g * (params.servings ?? 1))));
@@ -97,11 +98,13 @@ function AddFood({ navigation, route }: Pick<LogScreenProps<'FoodDetail'>, 'navi
   const add = () => {
     if (!valid) return;
     const factor = food.protein_g > 0 ? protein / food.protein_g : servings;
+    const surface = params.source === 'recent' ? 'app_log_sheet_recents' : surfaceFromLaunchSource(src);
     const log = addFoodLog({
       food,
       servings: factor,
       date,
       source: params.source,
+      surface,
       calories: showCalories ? parsedCalories.value : undefined,
     });
     if (!log) return;

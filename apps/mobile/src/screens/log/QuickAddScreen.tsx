@@ -1,6 +1,7 @@
 import { parseOptionalCalories } from '@jota/domain';
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
+import { surfaceFromLaunchSource } from '../../analytics';
 import { AppText, Button, Keypad, Screen, SheetHeader, showToast, TextField } from '../../components';
 import { quickAdd, undoLogs } from '../../features/logging/actions';
 import type { LogScreenProps } from '../../navigation/types';
@@ -10,7 +11,7 @@ import { formatShortDay } from '../../utils/format';
 import { closeLog, useLogContext } from './useLogContext';
 
 export function QuickAddScreen({ navigation, route }: LogScreenProps<'QuickAdd'>) {
-  const { date, isToday } = useLogContext(route.params);
+  const { date, isToday, src } = useLogContext(route.params);
   const showCalories = useAppStore(s => s.profile?.show_calories === true);
   const [value, setValue] = useState('');
   const [name, setName] = useState('');
@@ -21,7 +22,13 @@ export function QuickAddScreen({ navigation, route }: LogScreenProps<'QuickAdd'>
 
   const add = () => {
     if (!valid) return;
-    const log = quickAdd({ grams, name, date, calories: showCalories ? calories.value : null });
+    const log = quickAdd({
+      grams,
+      name,
+      date,
+      calories: showCalories ? calories.value : null,
+      surface: surfaceFromLaunchSource(src),
+    });
     if (!log) return;
     showToast(`Added ${grams}g${isToday ? '' : ` to ${formatShortDay(date)}`}`, { label: 'Undo', onPress: () => undoLogs([log.id]) });
     closeLog(navigation);

@@ -10,6 +10,8 @@ struct PendingQuickAdd: Codable {
   let loggedAt: String
   let name: String?
   let calories: Int?
+  let surface: String?
+  let kind: String?
 }
 
 /// App Group pending logs so Lock Screen / widget buttons can quick-add
@@ -28,13 +30,20 @@ enum WidgetQuickAdd {
 
   /// One-tap gram button. Returns 0 when storage is missing or the tap is a bounce.
   @discardableResult
-  static func logGrams(_ grams: Int, now: Date = Date()) -> Int {
-    logFood(name: nil, grams: grams, calories: nil, now: now)
+  static func logGrams(_ grams: Int, surface: String = "home_widget", now: Date = Date()) -> Int {
+    logFood(name: nil, grams: grams, calories: nil, surface: surface, kind: "preset_grams", now: now)
   }
 
   /// Logs a recent food or a plain gram amount. Returns 0 when storage is missing or the tap is a bounce.
   @discardableResult
-  static func logFood(name: String?, grams: Int, calories: Int?, now: Date = Date()) -> Int {
+  static func logFood(
+    name: String?,
+    grams: Int,
+    calories: Int?,
+    surface: String = "lock_screen",
+    kind: String = "recent_food",
+    now: Date = Date()
+  ) -> Int {
     let amount = min(500, max(1, grams))
     guard let defaults else { return 0 }
     let foodName = trimmedName(name)
@@ -54,7 +63,9 @@ enum WidgetQuickAdd {
       date: WidgetSnapshot.localDate(now),
       loggedAt: iso.string(from: now),
       name: foodName,
-      calories: calorieValue
+      calories: calorieValue,
+      surface: surface,
+      kind: kind
     )
     var queue = loadPending()
     queue.append(pending)
@@ -112,7 +123,7 @@ struct LogQuickAddIntent: AppIntent {
   init(grams: Int) { self.grams = grams }
 
   func perform() async throws -> some IntentResult {
-    WidgetQuickAdd.logGrams(grams)
+    WidgetQuickAdd.logGrams(grams, surface: "home_widget")
     return .result()
   }
 }
@@ -128,7 +139,7 @@ struct LogQuickAddLiveIntent: LiveActivityIntent {
   init(grams: Int) { self.grams = grams }
 
   func perform() async throws -> some IntentResult {
-    WidgetQuickAdd.logGrams(grams)
+    WidgetQuickAdd.logGrams(grams, surface: "lock_screen")
     return .result()
   }
 }
@@ -160,7 +171,13 @@ struct LogRecentFoodLiveIntent: LiveActivityIntent {
   }
 
   func perform() async throws -> some IntentResult {
-    WidgetQuickAdd.logFood(name: name, grams: grams, calories: calories >= 0 ? calories : nil)
+    WidgetQuickAdd.logFood(
+      name: name,
+      grams: grams,
+      calories: calories >= 0 ? calories : nil,
+      surface: "lock_screen",
+      kind: "recent_food"
+    )
     return .result()
   }
 }

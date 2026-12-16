@@ -1,5 +1,5 @@
 import { wasAiEstimateEdited, type AiConfidence, type AiEstimate, type LocalDate } from '@jota/domain';
-import { analytics } from '../../analytics';
+import { analytics, type LogSurface } from '../../analytics';
 import { ApiError } from '../../services/api/client';
 import { analyzeMealPhoto, uploadMealPhoto } from '../../services/ai/photoAnalysis';
 import { ensureSession } from '../../services/supabase/auth';
@@ -40,7 +40,7 @@ function patchDraft(patch: Partial<AiDraft>): void {
   setState(s => (s.aiDraft ? { aiDraft: { ...s.aiDraft, ...patch } } : {}));
 }
 
-export function startDraft(photoUri: string, date: LocalDate): void {
+export function startDraft(photoUri: string, date: LocalDate, surface: LogSurface = 'app'): void {
   cancelAnalysis();
   setState({
     aiDraft: {
@@ -60,6 +60,7 @@ export function startDraft(photoUri: string, date: LocalDate): void {
       reviewNotes: [],
       clarificationQuestion: null,
       analyzedContext: null,
+      surface,
       createdAt: nowIso(),
     },
   });
@@ -316,6 +317,7 @@ export function confirmDraft(): FoodLog[] {
       },
       date: draft.date,
       source: 'ai_photo' as const,
+      surface: draft.surface ?? 'app',
       photoUri: draft.photoUri,
       photoStoragePath: draft.storagePath,
       notes: ingredientNotes(items),

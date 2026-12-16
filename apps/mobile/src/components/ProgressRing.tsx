@@ -26,6 +26,7 @@ interface Props {
   duration?: number;
   /** Bumps once when this value changes. */
   pulseKey?: string | number | boolean | null;
+  testID?: string;
 }
 
 export function ProgressRing({
@@ -38,6 +39,7 @@ export function ProgressRing({
   accessibilityLabel,
   duration = 500,
   pulseKey = null,
+  testID,
 }: Props) {
   const reduceMotion = useReduceMotion();
   const radius = (size - strokeWidth) / 2;
@@ -72,7 +74,8 @@ export function ProgressRing({
 
   const animatedProps = useAnimatedProps(() => ({
     strokeDashoffset: circumference * (1 - animated.value),
-  }));
+    strokeOpacity: animated.value <= 0.001 ? 0 : 1,
+  }), [circumference]);
   const glowProps = useAnimatedProps(() => ({
     opacity: glow.value,
     strokeWidth: strokeWidth + 10,
@@ -81,6 +84,7 @@ export function ProgressRing({
 
   return (
     <Animated.View
+      testID={testID}
       style={[{ width: size, height: size }, pulseStyle]}
       accessible={!!accessibilityLabel}
       accessibilityRole="progressbar"

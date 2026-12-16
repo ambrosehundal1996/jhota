@@ -10,6 +10,7 @@ import type {
   UncertaintyReason,
   WeightUnit,
 } from '@jota/domain';
+import type { LogSurface } from '../analytics/events';
 
 export type { DailyOverride, FoodLog, LocalDate, MealType, NormalizedFood };
 
@@ -185,5 +186,7 @@ export interface AiDraft {
   clarificationQuestion?: string | null;
   /** Context sent with the latest analysis, so a retry only happens with new information. */
   analyzedContext?: string | null;
+  /** Where the photo flow was launched from (e.g. lock_screen camera vs app). */
+  surface?: LogSurface;
   createdAt: string;
 }

@@ -29,6 +29,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       },
       Day: 'day/:date',
       WidgetPreview: 'widget-preview',
+      DevPlayground: '_lab',
     },
   },
 };

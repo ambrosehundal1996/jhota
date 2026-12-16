@@ -5,6 +5,7 @@ import { startDevTools } from './devTools';
 import { applySubscriptionStatus, subscriptions } from '../services/subscriptions';
 import { ensureSession } from '../services/supabase/auth';
 import { startSyncEngine } from '../services/sync/syncEngine';
+import { getWidgetStatus } from '../services/widget/widgetBridge';
 import { getState, LOCAL_USER_ID, useAppStore } from '../state/appStore';
 
 let started = false;
@@ -36,7 +37,25 @@ async function startBilling(): Promise<() => void> {
 export function bootstrap(): () => void {
   if (started) return () => undefined;
   started = true;
-  analytics.track('app_opened', {});
+  void getWidgetStatus()
+    .catch(() => null)
+    .then(widget => {
+      const props = widget
+        ? {
+            has_lock_screen_activity: widget.hasLockScreenActivity,
+            live_activities_enabled: widget.liveActivitiesEnabled,
+            has_home_widget: widget.hasHomeWidget,
+            widget_families: widget.widgetFamilies.join(',') || null,
+          }
+        : {};
+      analytics.track('app_opened', props);
+      if (widget) {
+        analytics.identifyCurrentUser({
+          has_lock_screen_activity: widget.hasLockScreenActivity,
+          has_home_widget: widget.hasHomeWidget,
+        });
+      }
+    });
   flushClosedDays();
   const stopPersonSync = analytics.startPersonSync?.() ?? (() => undefined);
   const stopSync = startSyncEngine();

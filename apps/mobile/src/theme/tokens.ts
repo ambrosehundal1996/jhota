@@ -43,6 +43,8 @@ export const colors = {
   textOnLime: '#103B2D',
   heroTrack: '#245445',
   heroZone: '#2F6A56',
+  calorieHero: '#F2C97D',
+  calorieOverHero: '#ECA079',
 } as const;
 
 export const spacing = {

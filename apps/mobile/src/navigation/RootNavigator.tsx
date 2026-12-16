@@ -26,6 +26,7 @@ import { DisplayNameScreen } from '../screens/profile/DisplayNameScreen';
 import { CalorieGoalScreen } from '../screens/profile/CalorieGoalScreen';
 import { FeedbackScreen } from '../screens/today/FeedbackScreen';
 import { WidgetPreviewScreen } from '../screens/today/WidgetPreviewScreen';
+import { DevPlaygroundScreen } from '../screens/dev/DevPlaygroundScreen';
 import { LogHomeScreen } from '../screens/log/LogHomeScreen';
 import { SearchScreen } from '../screens/log/SearchScreen';
 import { FoodDetailScreen } from '../screens/log/FoodDetailScreen';
@@ -125,6 +126,8 @@ export function RootNavigator() {
         </>
       )}
       <Root.Screen name="WidgetPreview" component={WidgetPreviewScreen} />
+      <Root.Screen name="DevPlayground" component={DevPlaygroundScreen} />
+      <Root.Screen name="DevOnboarding" component={OnboardingNavigator} options={{ presentation: 'modal' }} />
     </Root.Navigator>
   );
 }

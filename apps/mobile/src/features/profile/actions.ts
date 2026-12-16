@@ -33,9 +33,9 @@ function writeProfile(next: Profile): void {
   const profile = { ...next, updated_at: nowIso() };
   setState({ profile });
   enqueueUpsert('protein_tracker_profiles', profile.id, { ...profile });
+  const name = profile.display_name?.trim() || null;
   analytics.identify(profile.id, {
-    $name: profile.display_name,
-    display_name: profile.display_name,
+    ...(name ? { name, $name: name, display_name: name } : {}),
     timezone: profile.timezone || deviceTimezone(),
   });
 }

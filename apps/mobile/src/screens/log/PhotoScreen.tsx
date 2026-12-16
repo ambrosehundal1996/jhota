@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Alert, Linking, StyleSheet, TextInput, View } from 'react-native';
 import { launchCamera, launchImageLibrary, type ImagePickerResponse } from 'react-native-image-picker';
+import { surfaceFromLaunchSource } from '../../analytics';
 import { AppText, Button, Card, EmptyState, Icon, Screen, SheetHeader, showToast } from '../../components';
 import {
   abandonClarification,
@@ -24,7 +25,7 @@ import { closeLog, useLogContext } from './useLogContext';
 const PICKER_OPTIONS = { mediaType: 'photo', maxWidth: 1280, maxHeight: 1280, quality: 0.7, includeBase64: false } as const;
 
 export function PhotoScreen({ navigation, route }: LogScreenProps<'Photo'>) {
-  const { date } = useLogContext(route.params);
+  const { date, src } = useLogContext(route.params);
   const draft = useAppStore(s => s.aiDraft);
   const busy = draft?.status === 'uploading' || draft?.status === 'analyzing';
   const inFlight = useRef(false);
@@ -74,7 +75,7 @@ export function PhotoScreen({ navigation, route }: LogScreenProps<'Photo'>) {
       showToast('We couldn’t open that photo. Try another one.');
       return;
     }
-    startDraft(uri, date);
+    startDraft(uri, date, surfaceFromLaunchSource(src));
   };
 
   const takePhoto = () => launchCamera({ ...PICKER_OPTIONS, saveToPhotos: false, cameraType: 'back' }, handlePick);
@@ -101,7 +102,7 @@ export function PhotoScreen({ navigation, route }: LogScreenProps<'Photo'>) {
   const roughTotal = Math.round(draftTotal(draft.items));
   const enterManually = () => {
     abandonClarification();
-    navigation.replace('QuickAdd', { date });
+    navigation.replace('QuickAdd', { date, src });
   };
 
   return (
@@ -112,7 +113,7 @@ export function PhotoScreen({ navigation, route }: LogScreenProps<'Photo'>) {
         busy ? undefined : notFood ? (
           <>
             <Button label="Try again" variant="filled" onPress={() => { discardDraft(); choosePhoto(); }} />
-            <Button label="Enter protein manually" variant="ghost" onPress={() => { discardDraft(); navigation.replace('QuickAdd', { date }); }} />
+            <Button label="Enter protein manually" variant="ghost" onPress={() => { discardDraft(); navigation.replace('QuickAdd', { date, src }); }} />
           </>
         ) : clarify ? (
           <>
@@ -131,7 +132,7 @@ export function PhotoScreen({ navigation, route }: LogScreenProps<'Photo'>) {
         ) : failed ? (
           <>
             <Button label="Try again" variant="filled" onPress={startEstimate} testID="retry-analysis" />
-            <Button label="Enter protein manually" variant="ghost" onPress={() => { discardDraft(); navigation.replace('QuickAdd', { date }); }} />
+            <Button label="Enter protein manually" variant="ghost" onPress={() => { discardDraft(); navigation.replace('QuickAdd', { date, src }); }} />
           </>
         ) : (
           <Button label="Estimate protein" variant="filled" onPress={startEstimate} testID="estimate" />

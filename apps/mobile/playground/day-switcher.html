@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JOTA — Previous Days on Home Screen (4 Options)</title>
+    <style>
+      :root {
+        --bg: #eef2ec;
+        --cream: #f7f8f3;
+        --surface: #e8efe9;
+        --surface-raised: #ffffff;
+        --border: #dce6de;
+        --border-strong: #c5d4c9;
+        --text: #172b20;
+        --text-sec: #4a6356;
+        --text-ter: #5c7468;
+        --forest: #103b2d;
+        --forest-surface: #1c4d3d;
+        --accent: #174b38;
+        --accent-tint: #d2e5d9;
+        --lime: #b7ec92;
+        --hero-muted: #d2e5d9;
+        --hero-track: #245445;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 28px 24px 64px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      header.page-head {
+        max-width: 1380px;
+        margin: 0 auto 24px;
+      }
+      header.page-head h1 {
+        margin: 0 0 6px;
+        font-size: 26px;
+        letter-spacing: -0.03em;
+      }
+      header.page-head p {
+        margin: 0;
+        color: var(--text-sec);
+        font-size: 14px;
+        max-width: 760px;
+        line-height: 1.45;
+      }
+      .grid {
+        max-width: 1380px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 24px;
+        align-items: start;
+      }
+      .option-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .option-meta h2 {
+        margin: 0 0 4px;
+        font-size: 17px;
+        letter-spacing: -0.02em;
+      }
+      .option-meta p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-sec);
+        line-height: 1.4;
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .tag {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: var(--accent-tint);
+        color: var(--forest);
+      }
+
+      /* iPhone frame */
+      .phone {
+        background: var(--cream);
+        border: 8px solid #1a241f;
+        border-radius: 38px;
+        overflow: hidden;
+        box-shadow: 0 18px 40px rgba(16, 59, 45, 0.14);
+        display: flex;
+        flex-direction: column;
+        min-height: 670px;
+      }
+      .status-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 22px 4px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .screen {
+        padding: 8px 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        flex: 1;
+      }
+      .top-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-ter);
+      }
+      .screen-title {
+        margin: 2px 0 0;
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+      }
+      .streak-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: var(--surface);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .jump-today {
+        border: 0;
+        background: var(--accent-tint);
+        color: var(--forest);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+
+      /* Hero progress card */
+      .hero {
+        background: var(--forest);
+        color: var(--cream);
+        border-radius: 22px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .hero-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      .hero-big {
+        display: flex;
+        align-items: baseline;
+        gap: 2px;
+      }
+      .hero-big strong {
+        font-size: 38px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1;
+      }
+      .hero-big span {
+        font-size: 18px;
+        color: var(--hero-muted);
+        font-weight: 700;
+      }
+      .hero-sub {
+        font-size: 12px;
+        color: var(--hero-muted);
+        margin-top: 3px;
+      }
+      .hero-badge {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: rgba(183, 236, 146, 0.18);
+        color: var(--lime);
+      }
+      .bar-wrap {
+        position: relative;
+        height: 10px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.92);
+        overflow: hidden;
+      }
+      .bar-zone {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        background: rgba(183, 236, 146, 0.45);
+      }
+      .bar-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        background: var(--lime);
+        border-radius: 99px;
+        transition: width 0.25s ease;
+      }
+      .hero-status {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--cream);
+      }
+      .hero-status.hit { color: var(--lime); }
+
+      /* Logged foods card */
+      .foods-card {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        overflow: hidden;
+      }
+      .foods-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-sec);
+      }
+      .food-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+      }
+      .food-row:last-child { border-bottom: 0; }
+      .food-name { font-weight: 600; color: var(--text); }
+      .food-time { font-size: 11px; color: var(--text-ter); margin-top: 1px; }
+      .food-grams {
+        font-weight: 700;
+        color: var(--accent);
+        background: var(--surface);
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+      }
+      .empty-day {
+        padding: 20px 14px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--text-ter);
+      }
+
+      /* Option 1: 7-Day Week Strip */
+      .week-strip-wrap {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 8px 6px;
+      }
+      .week-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 6px 6px;
+      }
+      .week-nav span {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-sec);
+      }
+      .icon-btn {
+        border: 0;
+        background: var(--surface);
+        color: var(--text);
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+      }
+      .icon-btn:disabled { opacity: 0.35; cursor: default; }
+      .week-days {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 3px;
+      }
+      .wday {
+        border: 0;
+        background: transparent;
+        border-radius: 12px;
+        padding: 6px 2px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        color: var(--text);
+      }
+      .wday:hover { background: var(--surface); }
+      .wday.active {
+        background: var(--forest);
+        color: var(--cream);
+      }
+      .wday.future { opacity: 0.32; cursor: default; }
+      .wday .dow {
+        font-size: 10px;
+        font-weight: 700;
+        opacity: 0.7;
+      }
+      .wday .num {
+        font-size: 13px;
+        font-weight: 800;
+      }
+      .wday .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: transparent;
+      }
+      .wday .dot.hit { background: #3aa856; }
+      .wday.active .dot.hit { background: var(--lime); }
+      .wday .dot.partial { background: #a8bfae; }
+      .wday.active .dot.partial { background: rgba(247, 248, 243, 0.55); }
+
+      /* Option 2: Compact Stepper + Expandable Month Calendar */
+      .stepper-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 5px 6px;
+      }
+      .stepper-center {
+        border: 0;
+        background: transparent;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
+      .stepper-center:hover { background: var(--surface); }
+      .cal-sheet {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 12px;
+        box-shadow: 0 10px 24px rgba(16, 59, 45, 0.08);
+      }
+      .cal-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .cal-legend {
+        display: flex;
+        gap: 10px;
+        font-size: 10px;
+        color: var(--text-ter);
+      }
+      .cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+        text-align: center;
+      }
+      .cal-dow {
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--text-ter);
+        padding-bottom: 4px;
+      }
+      .cal-cell {
+        border: 0;
+        background: transparent;
+        border-radius: 10px;
+        padding: 5px 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        cursor: pointer;
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .cal-cell:hover { background: var(--surface); }
+      .cal-cell.active { background: var(--forest); color: var(--cream); }
+      .cal-cell.future { opacity: 0.28; cursor: default; }
+      .cal-cell .dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+      }
+      .cal-cell .dot.hit { background: #3aa856; }
+      .cal-cell.active .dot.hit { background: var(--lime); }
+      .cal-cell .dot.partial { background: #a8bfae; }
+
+      /* Option 3: Scrollable Day-Pill Ribbon with Totals */
+      .ribbon {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 2px 2px 4px;
+        scrollbar-width: none;
+      }
+      .ribbon::-webkit-scrollbar { display: none; }
+      .day-pill {
+        flex: none;
+        border: 1px solid var(--border);
+        background: var(--surface-raised);
+        border-radius: 16px;
+        padding: 8px 11px;
+        min-width: 78px;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .day-pill.active {
+        background: var(--forest);
+        border-color: var(--forest);
+        color: var(--cream);
+      }
+      .day-pill .p-day {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-ter);
+      }
+      .day-pill.active .p-day { color: var(--hero-muted); }
+      .day-pill .p-grams {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .day-pill.active .p-grams { color: var(--cream); }
+      .day-pill .check { color: #2f964b; font-size: 12px; }
+      .day-pill.active .check { color: var(--lime); }
+
+      /* Option 4: Today stays pure + Previous Days accordion below */
+      .section-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 2px;
+      }
+      .section-head span {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-ter);
+      }
+      .history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .h-row {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .h-btn {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        padding: 11px 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+        text-align: left;
+      }
+      .h-left { display: flex; flex-direction: column; gap: 2px; }
+      .h-title { font-size: 13px; font-weight: 700; color: var(--text); }
+      .h-sub { font-size: 11px; color: var(--text-ter); }
+      .h-right { display: flex; align-items: center; gap: 8px; }
+      .h-pill {
+        font-size: 12px;
+        font-weight: 800;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--text);
+      }
+      .h-pill.hit {
+        background: var(--accent-tint);
+        color: var(--forest);
+      }
+      .h-body {
+        border-top: 1px solid var(--border);
+        background: #fafbf8;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-head">
+      <h1>Previous Days on the Home Screen — 4 Design Options</h1>
+      <p>
+        Every phone below is interactive. Click any day, step backward/forward, or open the month calendar to see how the
+        protein progress card and logged meals update. Sample goal: <strong>140–160g/day</strong>. Today is
+        <strong>Wednesday, Dec 9</strong>.
+      </p>
+    </header>
+
+    <main class="grid">
+      <!-- Option 1 -->
+      <section class="option-card">
+        <div class="option-meta">
+          <h2>1. 7-Day Week Strip</h2>
+          <p>
+            Classic fitness-app strip right under the header. Green dot = goal hit, gray dot = logged, blank = nothing logged.
+            Arrows step to earlier weeks; “Today” jumps back.
+          </p>
+          <div class="tags">
+            <span class="tag">Weekly pattern at a glance</span>
+            <span class="tag">1 tap to recent days</span>
+          </div>
+        </div>
+        <div class="phone" id="opt1"></div>
+      </section>
+
+      <!-- Option 2 -->
+      <section class="option-card">
+        <div class="option-meta">
+          <h2>2. Date Stepper + Month Calendar</h2>
+          <p>
+            Minimal pill in the header (<code>&lt; Today, Dec 9 ▾ &gt;</code>). Tap arrows for day-by-day, or tap the date to
+            drop open a full month calendar with goal dots.
+          </p>
+          <div class="tags">
+            <span class="tag">Cleanest Today screen</span>
+            <span class="tag">Full month jump</span>
+          </div>
+        </div>
+        <div class="phone" id="opt2"></div>
+      </section>
+
+      <!-- Option 3 -->
+      <section class="option-card">
+        <div class="option-meta">
+          <h2>3. Scrollable Day-Total Pills</h2>
+          <p>
+            Horizontal ribbon of day cards that show each day’s actual grams + checkmark right inside the switcher—no tap
+            needed just to glance at yesterday’s total.
+          </p>
+          <div class="tags">
+            <span class="tag">Grams visible upfront</span>
+            <span class="tag">Fast horizontal scroll</span>
+          </div>
+        </div>
+        <div class="phone" id="opt3"></div>
+      </section>
+
+      <!-- Option 4 -->
+      <section class="option-card">
+        <div class="option-meta">
+          <h2>4. Today Pure + Previous Days List</h2>
+          <p>
+            Top of Home stays strictly about Today (no risk of logging to the wrong day). Scroll down for an expandable
+            list of previous days with their totals and meals.
+          </p>
+          <div class="tags">
+            <span class="tag">Zero confusion logging</span>
+            <span class="tag">Inline meal peek</span>
+          </div>
+        </div>
+        <div class="phone" id="opt4"></div>
+      </section>
+    </main>
+
+    <script>
+      const GOAL_MIN = 140;
+      const GOAL_MAX = 160;
+      const TODAY = "2026-12-09"; // Wednesday
+
+      const DATA = {
+        "2026-12-01": {
+          label: "Tue, Dec 1",
+          short: "Dec 1",
+          total: 146,
+          meals: [
+            { name: "Egg white scramble", time: "8:15 AM", g: 38 },
+            { name: "Turkey bowl", time: "1:00 PM", g: 52 },
+            { name: "Salmon & rice", time: "7:20 PM", g: 56 },
+          ],
+        },
+        "2026-12-02": {
+          label: "Wed, Dec 2",
+          short: "Dec 2",
+          total: 122,
+          meals: [
+            { name: "Greek yogurt + whey", time: "9:00 AM", g: 46 },
+            { name: "Chicken wrap", time: "1:30 PM", g: 42 },
+            { name: "Cottage cheese", time: "8:10 PM", g: 34 },
+          ],
+        },
+        "2026-12-03": {
+          label: "Thu, Dec 3",
+          short: "Dec 3",
+          total: 158,
+          meals: [
+            { name: "Protein shake", time: "8:40 AM", g: 50 },
+            { name: "Grilled chicken salad", time: "12:45 PM", g: 48 },
+            { name: "Steak & potatoes", time: "7:05 PM", g: 60 },
+          ],
+        },
+        "2026-12-04": {
+          label: "Fri, Dec 4",
+          short: "Dec 4",
+          total: 0,
+          meals: [],
+        },
+        "2026-12-05": {
+          label: "Sat, Dec 5",
+          short: "Dec 5",
+          total: 144,
+          meals: [
+            { name: "3 eggs & chicken sausage", time: "10:15 AM", g: 44 },
+            { name: "Chicken thighs", time: "3:10 PM", g: 52 },
+            { name: "Wings", time: "7:40 PM", g: 48 },
+          ],
+        },
+        "2026-12-06": {
+          label: "Sun, Dec 6",
+          short: "Dec 6",
+          total: 152,
+          meals: [
+            { name: "Protein pancakes", time: "9:30 AM", g: 42 },
+            { name: "Chipotle double chicken", time: "2:00 PM", g: 64 },
+            { name: "Greek yogurt bowl", time: "8:00 PM", g: 46 },
+          ],
+        },
+        "2026-12-07": {
+          label: "Mon, Dec 7",
+          short: "Mon 7",
+          total: 108,
+          meals: [
+            { name: "Eggs & toast", time: "8:20 AM", g: 28 },
+            { name: "Chicken sandwich", time: "1:15 PM", g: 40 },
+            { name: "Protein shake", time: "6:45 PM", g: 40 },
+          ],
+        },
+        "2026-12-08": {
+          label: "Yesterday, Dec 8",
+          short: "Tue 8",
+          total: 148,
+          meals: [
+            { name: "Greek yogurt & berries", time: "8:10 AM", g: 32 },
+            { name: "Chicken thighs & rice", time: "12:50 PM", g: 56 },
+            { name: "Protein Shake", time: "5:30 PM", g: 60 },
+          ],
+        },
+        "2026-12-09": {
+          label: "Today, Dec 9",
+          short: "Today",
+          total: 95,
+          meals: [
+            { name: "Greek yogurt & whey", time: "8:30 AM", g: 45 },
+            { name: "Wings", time: "1:10 PM", g: 50 },
+          ],
+        },
+      };
+
+      const ALL_DATES = Object.keys(DATA);
+
+      function dayInfo(iso) {
+        return (
+          DATA[iso] || {
+            label: iso,
+            short: iso.slice(5),
+            total: 0,
+            meals: [],
+          }
+        );
+      }
+
+      function renderHero(iso) {
+        const d = dayInfo(iso);
+        const hit = d.total >= GOAL_MIN;
+        const scale = Math.max(GOAL_MAX * 1.15, d.total);
+        const fillPct = Math.min(100, (d.total / scale) * 100);
+        const zoneLeft = (GOAL_MIN / scale) * 100;
+        const zoneW = ((GOAL_MAX - GOAL_MIN) / scale) * 100;
+        const isToday = iso === TODAY;
+        const left = Math.max(0, GOAL_MIN - d.total);
+        const statusText = hit
+          ? d.total <= GOAL_MAX
+            ? "✓ In your protein range"
+            : "✓ Goal reached"
+          : d.total === 0
+            ? isToday
+              ? "Let’s make some progress today."
+              : "Nothing logged this day."
+            : `${left}g until you reach your goal`;
+
+        return `
+          <div class="hero">
+            <div class="hero-top">
+              <div>
+                <div class="hero-big"><strong>${d.total}</strong><span>g</span></div>
+                <div class="hero-sub">${isToday ? "Protein consumed today" : `Logged on ${d.label}`} · Range ${GOAL_MIN}–${GOAL_MAX}g</div>
+              </div>
+              ${hit ? `<span class="hero-badge">Goal hit</span>` : ""}
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-zone" style="left:${zoneLeft}%;width:${zoneW}%"></div>
+              <div class="bar-fill" style="width:${fillPct}%"></div>
+            </div>
+            <div class="hero-status ${hit ? "hit" : ""}">${statusText}</div>
+          </div>
+        `;
+      }
+
+      function renderFoods(iso) {
+        const d = dayInfo(iso);
+        if (!d.meals.length) {
+          return `
+            <div class="foods-card">
+              <div class="foods-head"><span>Logged foods</span><span>0 items</span></div>
+              <div class="empty-day">No meals logged on ${d.label}.</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="foods-card">
+            <div class="foods-head"><span>Logged foods</span><span>${d.meals.length} items · ${d.total}g</span></div>
+            ${d.meals
+              .map(
+                m => `
+              <div class="food-row">
+                <div>
+                  <div class="food-name">${m.name}</div>
+                  <div class="food-time">${m.time}</div>
+                </div>
+                <span class="food-grams">${m.g}g</span>
+              </div>
+            `,
+              )
+              .join("")}
+          </div>
+        `;
+      }
+
+      // ------------------------------------------------------------------
+      // Option 1: 7-Day Week Strip
+      // ------------------------------------------------------------------
+      const opt1State = { selected: TODAY, weekOffset: 0 };
+      const WEEKS = [
+        {
+          title: "Dec 7 – Dec 13",
+          days: [
+            { iso: "2026-12-07", dow: "M", num: 7 },
+            { iso: "2026-12-08", dow: "T", num: 8 },
+            { iso: "2026-12-09", dow: "W", num: 9 },
+            { iso: "2026-12-10", dow: "T", num: 10, future: true },
+            { iso: "2026-12-11", dow: "F", num: 11, future: true },
+            { iso: "2026-12-12", dow: "S", num: 12, future: true },
+            { iso: "2026-12-13", dow: "S", num: 13, future: true },
+          ],
+        },
+        {
+          title: "Nov 30 – Dec 6",
+          days: [
+            { iso: "2026-11-30", dow: "M", num: 30 },
+            { iso: "2026-12-01", dow: "T", num: 1 },
+            { iso: "2026-12-02", dow: "W", num: 2 },
+            { iso: "2026-12-03", dow: "T", num: 3 },
+            { iso: "2026-12-04", dow: "F", num: 4 },
+            { iso: "2026-12-05", dow: "S", num: 5 },
+            { iso: "2026-12-06", dow: "S", num: 6 },
+          ],
+        },
+      ];
+
+      function renderOpt1() {
+        const w = WEEKS[opt1State.weekOffset];
+        const isToday = opt1State.selected === TODAY;
+        document.getElementById("opt1").innerHTML = `
+          <div class="status-bar"><span>9:41</span><span>5G · 100%</span></div>
+          <div class="screen">
+            <div class="top-row">
+              <div>
+                <div class="eyebrow">${dayInfo(opt1State.selected).label}</div>
+                <h3 class="screen-title">${isToday ? "Today" : dayInfo(opt1State.selected).short}</h3>
+              </div>
+              ${
+                isToday
+                  ? `<span class="streak-chip">🔥 3 days</span>`
+                  : `<button class="jump-today" data-o1-today>Back to Today</button>`
+              }
+            </div>
+            <div class="week-strip-wrap">
+              <div class="week-nav">
+                <button class="icon-btn" data-o1-week="1" ${opt1State.weekOffset === 1 ? "disabled" : ""}>‹</button>
+                <span>${w.title}</span>
+                <button class="icon-btn" data-o1-week="0" ${opt1State.weekOffset === 0 ? "disabled" : ""}>›</button>
+              </div>
+              <div class="week-days">
+                ${w.days
+                  .map(day => {
+                    const info = DATA[day.iso];
+                    const dotClass = !info || info.total === 0 ? "" : info.total >= GOAL_MIN ? "hit" : "partial";
+                    const active = opt1State.selected === day.iso ? "active" : "";
+                    return `
+                      <button class="wday ${active} ${day.future ? "future" : ""}" ${day.future ? "disabled" : ""} data-o1-day="${day.iso}">
+                        <span class="dow">${day.dow}</span>
+                        <span class="num">${day.num}</span>
+                        <span class="dot ${dotClass}"></span>
+                      </button>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+            ${renderHero(opt1State.selected)}
+            ${renderFoods(opt1State.selected)}
+          </div>
+        `;
+      }
+
+      document.getElementById("opt1").addEventListener("click", e => {
+        const dayBtn = e.target.closest("[data-o1-day]");
+        if (dayBtn) {
+          opt1State.selected = dayBtn.dataset.o1Day;
+          renderOpt1();
+          return;
+        }
+        const weekBtn = e.target.closest("[data-o1-week]");
+        if (weekBtn) {
+          opt1State.weekOffset = Number(weekBtn.dataset.o1Week);
+          renderOpt1();
+          return;
+        }
+        if (e.target.closest("[data-o1-today]")) {
+          opt1State.selected = TODAY;
+          opt1State.weekOffset = 0;
+          renderOpt1();
+        }
+      });
+
+      // ------------------------------------------------------------------
+      // Option 2: Compact Stepper + Expandable Month Calendar
+      // ------------------------------------------------------------------
+      const opt2State = { selected: TODAY, calOpen: true };
+
+      function renderOpt2() {
+        const idx = ALL_DATES.indexOf(opt2State.selected);
+        const isToday = opt2State.selected === TODAY;
+        const d = dayInfo(opt2State.selected);
+
+        // Dec 2026 starts on Tuesday (offset 1 from Monday)
+        const cells = ['<div></div>'];
+        for (let day = 1; day <= 13; day++) {
+          const iso = `2026-12-${String(day).padStart(2, "0")}`;
+          const future = day > 9;
+          const info = DATA[iso];
+          const dotClass = !info || info.total === 0 ? "" : info.total >= GOAL_MIN ? "hit" : "partial";
+          const active = opt2State.selected === iso ? "active" : "";
+          cells.push(`
+            <button class="cal-cell ${active} ${future ? "future" : ""}" ${future ? "disabled" : ""} data-o2-day="${iso}">
+              <span>${day}</span>
+              <span class="dot ${dotClass}"></span>
+            </button>
+          `);
+        }
+
+        document.getElementById("opt2").innerHTML = `
+          <div class="status-bar"><span>9:41</span><span>5G · 100%</span></div>
+          <div class="screen">
+            <div class="top-row">
+              <div>
+                <div class="eyebrow">JOTA</div>
+                <h3 class="screen-title">${isToday ? "Today" : d.short}</h3>
+              </div>
+              <span class="streak-chip">🔥 3 days</span>
+            </div>
+            <div class="stepper-bar">
+              <button class="icon-btn" data-o2-step="-1" ${idx <= 0 ? "disabled" : ""}>‹</button>
+              <button class="stepper-center" data-o2-toggle>
+                <span>${d.label}</span>
+                <span>${opt2State.calOpen ? "▴" : "▾"}</span>
+              </button>
+              <button class="icon-btn" data-o2-step="1" ${idx >= ALL_DATES.length - 1 ? "disabled" : ""}>›</button>
+            </div>
+            ${
+              opt2State.calOpen
+                ? `
+              <div class="cal-sheet">
+                <div class="cal-head">
+                  <span>December 2026</span>
+                  <div class="cal-legend">
+                    <span>● Hit goal</span>
+                    <span>○ Logged</span>
+                  </div>
+                </div>
+                <div class="cal-grid">
+                  <div class="cal-dow">M</div><div class="cal-dow">T</div><div class="cal-dow">W</div>
+                  <div class="cal-dow">T</div><div class="cal-dow">F</div><div class="cal-dow">S</div><div class="cal-dow">S</div>
+                  ${cells.join("")}
+                </div>
+              </div>
+            `
+                : ""
+            }
+            ${renderHero(opt2State.selected)}
+            ${renderFoods(opt2State.selected)}
+          </div>
+        `;
+      }
+
+      document.getElementById("opt2").addEventListener("click", e => {
+        if (e.target.closest("[data-o2-toggle]")) {
+          opt2State.calOpen = !opt2State.calOpen;
+          renderOpt2();
+          return;
+        }
+        const step = e.target.closest("[data-o2-step]");
+        if (step) {
+          const idx = ALL_DATES.indexOf(opt2State.selected) + Number(step.dataset.o2Step);
+          if (idx >= 0 && idx < ALL_DATES.length) {
+            opt2State.selected = ALL_DATES[idx];
+            renderOpt2();
+          }
+          return;
+        }
+        const cell = e.target.closest("[data-o2-day]");
+        if (cell) {
+          opt2State.selected = cell.dataset.o2Day;
+          opt2State.calOpen = false;
+          renderOpt2();
+        }
+      });
+
+      // ------------------------------------------------------------------
+      // Option 3: Scrollable Day-Total Pills
+      // ------------------------------------------------------------------
+      const opt3State = { selected: TODAY };
+
+      function renderOpt3() {
+        const isToday = opt3State.selected === TODAY;
+        const recentDates = [...ALL_DATES].reverse();
+        document.getElementById("opt3").innerHTML = `
+          <div class="status-bar"><span>9:41</span><span>5G · 100%</span></div>
+          <div class="screen">
+            <div class="top-row">
+              <div>
+                <div class="eyebrow">${dayInfo(opt3State.selected).label}</div>
+                <h3 class="screen-title">${isToday ? "Today" : dayInfo(opt3State.selected).short}</h3>
+              </div>
+              <span class="streak-chip">🔥 3 days</span>
+            </div>
+            <div class="ribbon">
+              ${recentDates
+                .map(iso => {
+                  const d = DATA[iso];
+                  const hit = d.total >= GOAL_MIN;
+                  const active = opt3State.selected === iso ? "active" : "";
+                  return `
+                    <button class="day-pill ${active}" data-o3-day="${iso}">
+                      <span class="p-day">${d.short}</span>
+                      <span class="p-grams">${d.total}g ${hit ? `<span class="check">✓</span>` : ""}</span>
+                    </button>
+                  `;
+                })
+                .join("")}
+            </div>
+            ${renderHero(opt3State.selected)}
+            ${renderFoods(opt3State.selected)}
+          </div>
+        `;
+      }
+
+      document.getElementById("opt3").addEventListener("click", e => {
+        const pill = e.target.closest("[data-o3-day]");
+        if (pill) {
+          opt3State.selected = pill.dataset.o3Day;
+          renderOpt3();
+        }
+      });
+
+      // ------------------------------------------------------------------
+      // Option 4: Today Pure + Previous Days Accordion List
+      // ------------------------------------------------------------------
+      const opt4State = { expanded: "2026-12-08" };
+
+      function renderOpt4() {
+        const prevDates = ["2026-12-08", "2026-12-07", "2026-12-06", "2026-12-05"];
+        document.getElementById("opt4").innerHTML = `
+          <div class="status-bar"><span>9:41</span><span>5G · 100%</span></div>
+          <div class="screen">
+            <div class="top-row">
+              <div>
+                <div class="eyebrow">Wednesday, Dec 9</div>
+                <h3 class="screen-title">Today</h3>
+              </div>
+              <span class="streak-chip">🔥 3 days</span>
+            </div>
+            ${renderHero(TODAY)}
+            ${renderFoods(TODAY)}
+            <div class="section-head">
+              <span>Previous days</span>
+              <span style="color:var(--accent);text-transform:none;letter-spacing:0">All days ›</span>
+            </div>
+            <div class="history-list">
+              ${prevDates
+                .map(iso => {
+                  const d = DATA[iso];
+                  const hit = d.total >= GOAL_MIN;
+                  const open = opt4State.expanded === iso;
+                  return `
+                    <div class="h-row">
+                      <button class="h-btn" data-o4-day="${iso}">
+                        <div class="h-left">
+                          <span class="h-title">${d.label}</span>
+                          <span class="h-sub">${d.meals.length} meals · ${hit ? "Goal hit" : `${GOAL_MIN - d.total}g short`}</span>
+                        </div>
+                        <div class="h-right">
+                          <span class="h-pill ${hit ? "hit" : ""}">${d.total}g</span>
+                          <span style="font-size:12px;color:var(--text-ter)">${open ? "▴" : "▾"}</span>
+                        </div>
+                      </button>
+                      ${
+                        open
+                          ? `
+                        <div class="h-body">
+                          ${d.meals
+                            .map(
+                              m => `
+                            <div class="food-row">
+                              <div>
+                                <div class="food-name">${m.name}</div>
+                                <div class="food-time">${m.time}</div>
+                              </div>
+                              <span class="food-grams">${m.g}g</span>
+                            </div>
+                          `,
+                            )
+                            .join("")}
+                        </div>
+                      `
+                          : ""
+                      }
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById("opt4").addEventListener("click", e => {
+        const btn = e.target.closest("[data-o4-day]");
+        if (btn) {
+          const iso = btn.dataset.o4Day;
+          opt4State.expanded = opt4State.expanded === iso ? null : iso;
+          renderOpt4();
+        }
+      });
+
+      renderOpt1();
+      renderOpt2();
+      renderOpt3();
+      renderOpt4();
+    </script>
+  </body>
+</html>
