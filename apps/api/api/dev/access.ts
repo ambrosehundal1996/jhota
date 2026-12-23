@@ -1,3 +1,4 @@
+// Admin access-group API.
 import { accessActionSchema, applyAccessAction, listAccess, parseUserListQuery } from '../../lib/accessGroups.js';
 import { requireAdmin } from '../../lib/admin.js';
 import { handle, json, readJson } from '../../lib/http.js';
