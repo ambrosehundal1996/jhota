@@ -6,6 +6,7 @@ struct WidgetRecentFood: Codable, Hashable {
   let name: String
   let grams: Int
   let calories: Int?
+  let pinned: Bool?
 }
 
 /// Mirrors `WidgetSnapshot` in src/services/widget/widgetBridge.ts.
@@ -32,6 +33,9 @@ struct WidgetSnapshot: Codable {
   let calorieGoal: Int?
   /// Up to two named foods the lock screen can log. Missing on older snapshots.
   let recents: [WidgetRecentFood]?
+  let caloriesComplete: Bool?
+  let cameraAction: String?
+  let confirmation: String?
 
   static let appGroup = "group.app.jota"
   static let key = "widgetSnapshot"
@@ -42,9 +46,10 @@ struct WidgetSnapshot: Codable {
     week: (0..<7).map { Day(date: "", total: [150, 120, 160, 0, 145, 130, 96][$0], reached: [true, false, true, false, true, false, false][$0]) },
     updatedAt: "", showCalories: true, calories: 420, calorieGoal: 2200,
     recents: [
-      WidgetRecentFood(name: "Protein shake", grams: 30, calories: 180),
-      WidgetRecentFood(name: "Chicken thighs", grams: 42, calories: 250),
-    ]
+      WidgetRecentFood(name: "Protein shake", grams: 30, calories: 180, pinned: true),
+      WidgetRecentFood(name: "Chicken thighs", grams: 42, calories: 250, pinned: false),
+    ],
+    caloriesComplete: true, cameraAction: "camera", confirmation: nil
   )
 
   static func load() -> WidgetSnapshot? {
@@ -76,7 +81,8 @@ struct WidgetSnapshot: Codable {
     return WidgetSnapshot(
       version: version, date: today, total: 0, goalMin: goalMin, goalMax: goalMax,
       toGoal: goalMin, firstName: firstName, reached: false, isOverride: false, week: shiftedWeek, updatedAt: updatedAt,
-      showCalories: showCalories, calories: nil, calorieGoal: calorieGoal, recents: recents
+      showCalories: showCalories, calories: nil, calorieGoal: calorieGoal, recents: recents,
+      caloriesComplete: false, cameraAction: cameraAction, confirmation: nil
     )
   }
 
@@ -132,7 +138,8 @@ struct WidgetSnapshot: Codable {
       version: resolved.version, date: resolved.date, total: total, goalMin: resolved.goalMin, goalMax: resolved.goalMax,
       toGoal: toGoal, firstName: resolved.firstName, reached: reached, isOverride: false, week: week,
       updatedAt: ISO8601DateFormatter().string(from: now),
-      showCalories: resolved.showCalories, calories: calories, calorieGoal: resolved.calorieGoal, recents: resolved.recents
+      showCalories: resolved.showCalories, calories: calories, calorieGoal: resolved.calorieGoal, recents: resolved.recents,
+      caloriesComplete: resolved.caloriesComplete, cameraAction: resolved.cameraAction, confirmation: "Added"
     )
   }
 
@@ -173,10 +180,10 @@ enum WidgetProgressState: Equatable {
   var headline: String {
     switch self {
     case .getStarted: return "LET'S GET STARTED"
-    case .remaining(let left): return "\(left)g LEFT"
-    case .almostThere: return "ALMOST THERE!"
-    case .goalHit: return "GOAL HIT ✓"
-    case .aboveMax(let total): return "\(total)g TODAY ✓"
+    case .remaining(let left): return "\(left)g TO RANGE"
+    case .almostThere(let left): return "\(left)g TO RANGE"
+    case .goalHit: return "IN RANGE ✓"
+    case .aboveMax: return "ABOVE RANGE"
     }
   }
 
@@ -259,7 +266,10 @@ enum WidgetLiveActivity {
       showCalories: resolved.showCalories,
       calories: resolved.calories,
       calorieGoal: resolved.calorieGoal,
-      recents: resolved.recents
+      recents: resolved.recents,
+      caloriesComplete: resolved.caloriesComplete,
+      cameraAction: resolved.cameraAction,
+      confirmation: resolved.confirmation
     )
     let content = ActivityContent(state: state, staleDate: WidgetSnapshot.startOfNextDay())
     Task { @MainActor in

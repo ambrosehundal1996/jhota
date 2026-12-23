@@ -1,6 +1,6 @@
-import { deriveRecentFoods, lastNDates, reminderFirstName, sumLoggedCalories, toLocalDate } from '@jota/domain';
+import { deriveRecentFoods, lastNDates, logAgainShortcuts, reminderFirstName, sumLoggedCalories, toLocalDate } from '@jota/domain';
 import { NativeModules, Platform } from 'react-native';
-import { ingestWidgetQuickAdd } from '../../features/logging/actions';
+import { ingestWidgetQuickAdd, undoLogs } from '../../features/logging/actions';
 import { getState } from '../../state/appStore';
 import { selectDay, selectRangeForDate, selectTotalsByDate } from '../../state/selectors';
 
@@ -25,6 +25,7 @@ export interface WidgetStatus {
 interface SharedWidgetStoreModule {
   setSnapshot(json: string): Promise<boolean>;
   takePendingQuickAdds(): Promise<PendingWidgetQuickAdd[]>;
+  takePendingUndos?(): Promise<string[]>;
   getWidgetStatus?(): Promise<WidgetStatus>;
 }
 
@@ -49,8 +50,10 @@ export interface WidgetSnapshot {
   calories: number | null;
   /** Daily calorie target, only when Show calories is on and a goal is set. */
   calorieGoal: number | null;
-  /** Three most recent named foods, shown when calories are tracked. */
-  recents: { name: string; grams: number; calories: number | null }[];
+  /** Up to two pinned foods, then distinct recents. Calories are omitted when tracking is off. */
+  recents: { name: string; grams: number; calories: number | null; pinned?: boolean }[];
+  caloriesComplete: boolean;
+  cameraAction: 'camera' | 'quick_add';
 }
 
 export function buildWidgetSnapshot(now = new Date()): WidgetSnapshot {
@@ -80,14 +83,17 @@ export function buildWidgetSnapshot(now = new Date()): WidgetSnapshot {
     showCalories,
     calories: showCalories && calorieSum.mealsWithCalories > 0 ? Math.round(calorieSum.total) : null,
     calorieGoal: showCalories && calorieGoal != null ? Math.round(calorieGoal) : null,
-    recents: deriveRecentFoods(Object.values(state.logs), 8)
+    caloriesComplete: showCalories && calorieSum.mealCount > 0 && calorieSum.mealsWithCalories === calorieSum.mealCount,
+    cameraAction: state.flags.lockScreenShortcut === 'quick_add' ? 'quick_add' : 'camera',
+    recents: logAgainShortcuts(deriveRecentFoods(Object.values(state.logs), 40), state.flags.pinnedFoodKeys ?? [], 3)
       .map(food => ({
         name: food.food_name.trim().slice(0, 40),
         grams: Math.round(food.protein_g),
-        calories: food.calories == null || !Number.isFinite(food.calories) ? null : Math.round(food.calories),
+        calories:
+          showCalories && food.calories != null && Number.isFinite(food.calories) ? Math.round(food.calories) : null,
+        pinned: food.pinned,
       }))
-      .filter(food => food.name.length > 0 && food.grams > 0 && food.grams <= 500)
-      .slice(0, 3),
+      .filter(food => food.name.length > 0 && food.grams > 0 && food.grams <= 500),
   };
 }
 
@@ -97,8 +103,11 @@ export async function ingestPendingWidgetLogs(): Promise<number> {
   if (!native?.takePendingQuickAdds) return 0;
   try {
     const pending = await native.takePendingQuickAdds();
-    if (!pending?.length) return 0;
-    return pending.filter(item => !!ingestWidgetQuickAdd(item)).length;
+    const ingested = pending?.filter(item => !!ingestWidgetQuickAdd(item)).length ?? 0;
+    const undos = (await native.takePendingUndos?.()) ?? [];
+    if (undos.length) undoLogs(undos);
+    if (!ingested && !undos.length) return 0;
+    return ingested + undos.length;
   } catch (error) {
     if (__DEV__) console.warn('[widget] ingest failed', error);
     return 0;

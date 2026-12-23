@@ -62,7 +62,17 @@ export type AnalyticsEvent =
   | 'apple_account_linked'
   | 'feedback_opened'
   | 'feedback_sent'
-  | 'day_closed';
+  | 'day_closed'
+  | 'quick_add_opened'
+  | 'quick_add_completed'
+  | 'food_pinned'
+  | 'food_unpinned'
+  | 'portion_adjusted'
+  | 'food_entry_undone'
+  | 'ai_insight_displayed'
+  | 'ai_insight_action_selected'
+  | 'progress_metric_switched'
+  | 'fits_both_selected';
 
 export type AnalyticsProps = Record<string, string | number | boolean | null | undefined>;
 

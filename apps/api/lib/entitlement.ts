@@ -1,11 +1,14 @@
+import { hasFreeAccess } from './accessGroups.js';
 import { HttpError } from './env.js';
 import { supabaseAdmin } from './supabaseAdmin.js';
 
 /**
- * Server-side gate for paid features. A missing row means the webhook has not arrived yet
- * (e.g. a trial that just started), so access is allowed; an explicitly expired row is not.
+ * Server-side gate for paid features. Free access groups always pass. A missing row means the
+ * webhook has not arrived yet (e.g. a trial that just started), so access is allowed; an
+ * explicitly expired row is not.
  */
 export async function requireActiveEntitlement(userId: string): Promise<void> {
+  if (await hasFreeAccess(userId)) return;
   const { data, error } = await supabaseAdmin()
     .from('subscription_status')
     .select('is_active, expires_at')

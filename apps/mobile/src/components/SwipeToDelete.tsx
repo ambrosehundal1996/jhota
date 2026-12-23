@@ -52,7 +52,7 @@ export function SwipeToDelete({ children, open, onOpenChange, onDelete, enabled 
 
   useEffect(() => {
     if (dragging.current) return;
-    snap(open ? -ACTION : 0);
+    snapRef.current(open ? -ACTION : 0);
   }, [open]);
 
   const pan = useRef(

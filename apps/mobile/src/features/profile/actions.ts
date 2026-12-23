@@ -1,4 +1,5 @@
 import {
+  appendCalorieTargetChange,
   appendGoalChange,
   applyManualRange,
   applyRecalculatedRange,
@@ -47,6 +48,7 @@ function rememberRange(prior: ProteinRange, next: ProteinRange): void {
     flags: {
       ...s.flags,
       goalChanges: appendGoalChange(s.flags.goalChanges ?? [], today, prior, next),
+      overviewInsight: null,
     },
   }));
 }
@@ -195,6 +197,19 @@ export function setWeightUnit(unit: WeightUnit): void {
 export function setCalorieGoal(calorieGoal: number | null): void {
   const profile = getState().profile;
   if (!profile || profile.calorie_goal === calorieGoal) return;
+  const today = toLocalDate(new Date());
+  setState(s => ({
+    flags: {
+      ...s.flags,
+      calorieTargetChanges: appendCalorieTargetChange(
+        s.flags.calorieTargetChanges ?? [],
+        today,
+        profile.calorie_goal,
+        calorieGoal,
+      ),
+      overviewInsight: null,
+    },
+  }));
   writeProfile({
     ...profile,
     calorie_goal: calorieGoal,
@@ -210,6 +225,11 @@ export function setShowCalories(enabled: boolean): void {
   const profile = getState().profile;
   if (!profile || profile.show_calories === enabled) return;
   writeProfile({ ...profile, show_calories: enabled });
+  setState(s => ({ flags: { ...s.flags, overviewInsight: null } }));
+}
+
+export function setLockScreenShortcut(shortcut: 'camera' | 'quick_add'): void {
+  setState(s => ({ flags: { ...s.flags, lockScreenShortcut: shortcut } }));
 }
 
 export function setAdaptiveRange(enabled: boolean): void {

@@ -48,8 +48,7 @@ export function goalStatus(total: number, range: ProteinRange): GoalStatus {
  */
 export function goalStatusHeadline(status: GoalStatus): string {
   if (status.state === 'not_started') return 'Let’s make some progress today.';
-  if (!status.reached) return `${status.toGoal}g until you reach your goal.`;
-  if (status.aboveMax) return 'Goal reached! Great consistency.';
-  if (status.atLowerBound) return 'Goal reached! Nice work.';
-  return 'You’re in your protein range!';
+  if (!status.reached) return `${status.toGoal}g to your range`;
+  if (status.aboveMax) return 'Above your target range';
+  return 'You’re in your protein range';
 }

@@ -43,6 +43,8 @@ export type TabParamList = {
   Profile: undefined;
 };
 
+
+
 export type OnboardingStackParamList = {
   Welcome: undefined;
   Name: undefined;
@@ -59,6 +61,7 @@ export type RootStackParamList = {
   Main: NavigatorScreenParams<TabParamList> | undefined;
   Log: NavigatorScreenParams<LogStackParamList> | undefined;
   Day: { date: LocalDate };
+  Feedback: undefined;
   ProteinGoal: undefined;
   BodyWeight: undefined;
   GoalTypeSettings: undefined;

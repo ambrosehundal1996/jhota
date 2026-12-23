@@ -8,6 +8,9 @@ jest.mock('react-native-purchases', () => ({
   PACKAGE_TYPE: {},
   PURCHASES_ERROR_CODE: {},
 }));
+jest.mock('../src/services/notifications/reminders', () => ({
+  syncTrialEndReminder: jest.fn().mockResolvedValue(false),
+}));
 
 function load(paywallEnabled: string | undefined) {
   if (paywallEnabled === undefined) delete mockEnv.PAYWALL_ENABLED;
@@ -45,4 +48,14 @@ test.each(['true', '1', 'TRUE'])('paywall flag %p is on: access requires an acti
   expect(config.isBillingConfigured()).toBe(true);
   const state = store.getState();
   expect(subs.hasAccess({ ...state, subscription: null, flags: { ...state.flags, devBypassPaywall: false } })).toBe(false);
+});
+
+test('free access group skips the paywall; paywall group still needs a subscription', () => {
+  const { subs, store } = load('true');
+  const state = store.getState();
+  const base = { ...state, subscription: null, flags: { ...state.flags, devBypassPaywall: false } };
+  const checkedAt = new Date().toISOString();
+  expect(subs.hasAccess({ ...base, accessGroup: { groupId: 'free', showPaywall: false, checkedAt } })).toBe(true);
+  expect(subs.hasAccess({ ...base, accessGroup: { groupId: 'paywall', showPaywall: true, checkedAt } })).toBe(false);
+  expect(subs.hasAccess({ ...base, accessGroup: null })).toBe(false);
 });

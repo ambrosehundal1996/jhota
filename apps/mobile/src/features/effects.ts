@@ -39,7 +39,7 @@ function runEffects(): void {
   }, 250);
 }
 
-const watched = (s: AppData) => [s.logs, s.overrides, s.profile, s.notificationPrefs] as const;
+const watched = (s: AppData) => [s.logs, s.overrides, s.profile, s.notificationPrefs, s.flags.pinnedFoodKeys, s.flags.lockScreenShortcut] as const;
 
 export function startDataEffects(): () => void {
   runEffects();

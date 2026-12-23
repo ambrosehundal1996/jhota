@@ -2,6 +2,7 @@ import type { LocalDate } from '@jota/domain';
 import { useMemo } from 'react';
 import { useAppStore } from '../state/appStore';
 import {
+  selectCalorieTargetForDate,
   selectCustomFoods,
   selectDay,
   selectFavorites,
@@ -30,6 +31,12 @@ export function useRangeForDate() {
   const profile = useAppStore(s => s.profile);
   const flags = useAppStore(s => s.flags);
   return useMemo(() => selectRangeForDate({ logs, overrides, profile, flags }), [logs, overrides, profile, flags]);
+}
+
+export function useCalorieTargetForDate() {
+  const profile = useAppStore(s => s.profile);
+  const flags = useAppStore(s => s.flags);
+  return useMemo(() => selectCalorieTargetForDate({ profile, flags }), [profile, flags]);
 }
 
 export function useTotalsByDate() {

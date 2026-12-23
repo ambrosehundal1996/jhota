@@ -22,7 +22,10 @@ enum WidgetQuickAdd {
   static let lastLogGramsKey = "quickAddLastLogGrams"
   static let lastLogKeyKey = "quickAddLastLogKey"
   static let presets = [20, 30]
-  static let debounce: TimeInterval = 0.45
+  static let debounce: TimeInterval = 0.7
+  static let lastPendingIdKey = "quickAddLastPendingId"
+  static let undoIdsKey = "pendingUndoIds"
+  static let snapshotBeforeAddKey = "snapshotBeforeQuickAdd"
 
   private static var defaults: UserDefaults? {
     UserDefaults(suiteName: WidgetSnapshot.appGroup)
@@ -73,7 +76,13 @@ enum WidgetQuickAdd {
     defaults.set(now.timeIntervalSince1970, forKey: lastLogAtKey)
     defaults.set(amount, forKey: lastLogGramsKey)
     defaults.set(logKey, forKey: lastLogKeyKey)
+    defaults.set(pending.id, forKey: lastPendingIdKey)
 
+    if let current = WidgetSnapshot.load()?.resolved(for: now),
+       let data = try? JSONEncoder().encode(current),
+       let json = String(data: data, encoding: .utf8) {
+      defaults.set(json, forKey: snapshotBeforeAddKey)
+    }
     if var snapshot = WidgetSnapshot.load()?.resolved(for: now) {
       snapshot = snapshot.applyingQuickAdd(amount, calories: calorieValue, now: now)
       snapshot.save()
@@ -97,6 +106,37 @@ enum WidgetQuickAdd {
     let pending = loadPending()
     savePending([])
     return pending
+  }
+
+  /// Removes the last Lock Screen log if the app has not ingested it yet. Otherwise queues an undo id.
+  @discardableResult
+  static func undoLast() -> String? {
+    guard let defaults, let id = defaults.string(forKey: lastPendingIdKey) else { return nil }
+    var queue = loadPending()
+    if let index = queue.firstIndex(where: { $0.id == id }) {
+      let removed = queue.remove(at: index)
+      savePending(queue)
+      if let json = defaults.string(forKey: snapshotBeforeAddKey),
+         let data = json.data(using: .utf8),
+         let snapshot = try? JSONDecoder().decode(WidgetSnapshot.self, from: data) {
+        snapshot.save()
+        snapshot.pushLiveActivity()
+      }
+      defaults.removeObject(forKey: lastPendingIdKey)
+      WidgetCenter.shared.reloadAllTimelines()
+      return id
+    }
+    var undos = (defaults.array(forKey: undoIdsKey) as? [String]) ?? []
+    undos.append(id)
+    defaults.set(undos, forKey: undoIdsKey)
+    defaults.removeObject(forKey: lastPendingIdKey)
+    return id
+  }
+
+  static func takeUndos() -> [String] {
+    let ids = (defaults?.array(forKey: undoIdsKey) as? [String]) ?? []
+    defaults?.set([], forKey: undoIdsKey)
+    return ids
   }
 
   private static func loadPending() -> [PendingQuickAdd] {
@@ -178,6 +218,16 @@ struct LogRecentFoodLiveIntent: LiveActivityIntent {
       surface: "lock_screen",
       kind: "recent_food"
     )
+    return .result()
+  }
+}
+
+struct UndoLastLogLiveIntent: LiveActivityIntent {
+  static var title: LocalizedStringResource = "Undo last log"
+  static var openAppWhenRun = false
+
+  func perform() async throws -> some IntentResult {
+    WidgetQuickAdd.undoLast()
     return .result()
   }
 }

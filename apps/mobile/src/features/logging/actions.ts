@@ -168,12 +168,13 @@ export function deleteFoodLog(id: string): () => void {
   };
 }
 
-/** Undo for a just-added batch. */
+/** Undo for a just-added batch. Removes the exact entries that were created. */
 export function undoLogs(ids: string[]): void {
   for (const id of ids) {
     const current = getState().logs[id];
     if (current) persistLog({ ...current, deleted_at: nowIso(), updated_at: nowIso() });
   }
+  if (ids.length) analytics.track('food_entry_undone', { count: ids.length });
 }
 
 export function quickAdd(args: {
@@ -298,11 +299,48 @@ export function recentToLoggable(recent: RecentFood): LoggableFood {
   };
 }
 
-/** One-tap re-log with the most recently used serving. */
-export function relogRecent(recent: RecentFood, date: LocalDate, surface: LogSurface = 'app'): FoodLog | undefined {
-  const log = addFoodLog({ food: recentToLoggable(recent), date, source: 'recent', notes: recent.notes, surface });
-  if (log) analytics.track('recent_food_logged', { protein_g: log.protein_g, surface });
+const RELOG_DEBOUNCE_MS = 700;
+let lastRelog: { key: string; at: number } | null = null;
+
+/** Resets the duplicate-tap guard. Tests only. */
+export function resetRelogGuard(): void {
+  lastRelog = null;
+}
+
+/** One-tap re-log with the most recently used serving. Rapid repeats of the same food are ignored. */
+export function relogRecent(
+  recent: RecentFood,
+  date: LocalDate,
+  surface: LogSurface = 'app',
+  servings = 1,
+): FoodLog | undefined {
+  const now = Date.now();
+  const guardKey = `${recent.key}:${surface}`;
+  if (lastRelog && lastRelog.key === guardKey && now - lastRelog.at < RELOG_DEBOUNCE_MS) return undefined;
+  lastRelog = { key: guardKey, at: now };
+  const log = addFoodLog({
+    food: recentToLoggable(recent),
+    date,
+    source: 'recent',
+    notes: recent.notes,
+    surface,
+    servings,
+  });
+  if (log) {
+    analytics.track('recent_food_logged', { surface, portion: servings !== 1 });
+    if (servings !== 1) analytics.track('portion_adjusted', { surface, multiplier: servings });
+  }
   return log;
+}
+
+export function togglePinnedFood(key: string): boolean {
+  const current = getState().flags.pinnedFoodKeys ?? [];
+  const pinned = current.includes(key);
+  const next = pinned ? current.filter(item => item !== key) : current.length >= 2 ? current : [...current, key];
+  if (!pinned && next === current) return false;
+  setState(s => ({ flags: { ...s.flags, pinnedFoodKeys: next } }));
+  analytics.track(pinned ? 'food_unpinned' : 'food_pinned', { pinned_count: next.length });
+  return !pinned;
 }
 
 export function favoriteToLoggable(fav: Favorite): LoggableFood {

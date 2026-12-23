@@ -164,10 +164,10 @@ describe('goal status', () => {
   it('describes empty, below, at-min, within, and above without treating overage as failure', () => {
     const r = { min: 112, max: 160 };
     expect(goalStatusHeadline(goalStatus(0, r))).toBe('Let’s make some progress today.');
-    expect(goalStatusHeadline(goalStatus(85, r))).toBe('27g until you reach your goal.');
-    expect(goalStatusHeadline(goalStatus(112, r))).toBe('Goal reached! Nice work.');
-    expect(goalStatusHeadline(goalStatus(125, r))).toBe('You’re in your protein range!');
-    expect(goalStatusHeadline(goalStatus(160, r))).toBe('You’re in your protein range!');
-    expect(goalStatusHeadline(goalStatus(168, r))).toBe('Goal reached! Great consistency.');
+    expect(goalStatusHeadline(goalStatus(85, r))).toBe('27g to your range');
+    expect(goalStatusHeadline(goalStatus(112, r))).toBe('You’re in your protein range');
+    expect(goalStatusHeadline(goalStatus(125, r))).toBe('You’re in your protein range');
+    expect(goalStatusHeadline(goalStatus(160, r))).toBe('You’re in your protein range');
+    expect(goalStatusHeadline(goalStatus(168, r))).toBe('Above your target range');
   });
 });

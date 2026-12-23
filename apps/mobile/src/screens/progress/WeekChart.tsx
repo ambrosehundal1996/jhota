@@ -18,6 +18,7 @@ interface Props {
   selected: LocalDate | null;
   onSelect: (date: LocalDate) => void;
   height?: number;
+  metric?: 'protein' | 'calories';
 }
 
 function Bar({
@@ -26,12 +27,14 @@ function Bar({
   tracked,
   today,
   future,
+  calorie,
 }: {
   height: number;
   reached: boolean;
   tracked: boolean;
   today: boolean;
   future: boolean;
+  calorie?: boolean;
 }) {
   const reduceMotion = useReduceMotion();
   const grow = useSharedValue(reduceMotion ? 1 : 0);
@@ -48,14 +51,14 @@ function Bar({
       style={[
         styles.bar,
         style,
-        future ? styles.barFuture : reached ? styles.barReached : tracked ? styles.barTracked : styles.barEmpty,
+        future ? styles.barFuture : reached ? (calorie ? styles.barCalorie : styles.barReached) : tracked ? (calorie ? styles.barCalorieSoft : styles.barTracked) : styles.barEmpty,
         today && styles.barToday,
       ]}
     />
   );
 }
 
-export function WeekChart({ days, today, selected, onSelect, height = 168 }: Props) {
+export function WeekChart({ days, today, selected, onSelect, height = 168, metric = 'protein' }: Props) {
   const width = useRef(0);
   const lastIndex = useRef<number | null>(null);
   const trackedMax = Math.max(0, ...days.filter(day => day.tracked).map(day => day.total));
@@ -89,13 +92,14 @@ export function WeekChart({ days, today, selected, onSelect, height = 168 }: Pro
       onResponderGrant={event => pick(event.nativeEvent.locationX)}
       onResponderMove={event => pick(event.nativeEvent.locationX)}
       accessibilityRole="adjustable"
-      accessibilityLabel="Weekly protein chart"
+      accessibilityLabel={metric === 'calories' ? 'Last 7 days calorie chart' : 'Last 7 days protein chart'}
       accessibilityValue={{
         text: (() => {
           const day = days.find(item => item.date === selected) ?? days[days.length - 1];
           if (!day) return 'No days';
-          const status = day.reached ? 'goal reached' : day.tracked ? 'below goal' : 'nothing logged';
-          return `${formatShortDay(day.date)}, ${day.tracked ? `${Math.round(day.total)} grams` : 'nothing logged'}, ${status}`;
+          const unit = metric === 'calories' ? 'kcal' : 'grams';
+          const status = day.date === today ? 'in progress' : day.reached ? 'goal reached' : day.tracked ? 'logged' : 'nothing logged';
+          return `${formatShortDay(day.date)}, ${day.tracked ? `${Math.round(day.total)} ${unit}` : 'nothing logged'}, ${status}`;
         })(),
       }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
@@ -113,7 +117,8 @@ export function WeekChart({ days, today, selected, onSelect, height = 168 }: Pro
         <View style={[styles.goalLine, { bottom: minY + LABEL_H }]} pointerEvents="none">
           <View style={styles.dash} />
           <AppText variant="caption" tone="tertiary" style={styles.goalLabel}>
-            {Math.round(goalMin)}g
+            {Math.round(goalMin)}
+            {metric === 'calories' ? ' kcal' : 'g'}
           </AppText>
         </View>
       ) : null}
@@ -133,7 +138,7 @@ export function WeekChart({ days, today, selected, onSelect, height = 168 }: Pro
                 ) : (
                   <View style={styles.barValue} />
                 )}
-                <Bar height={barHeight} reached={day.reached} tracked={day.tracked} today={isToday} future={future} />
+                <Bar height={barHeight} reached={day.reached} tracked={day.tracked} today={isToday} future={future} calorie={metric === 'calories'} />
               </View>
               <AppText
                 variant={isToday || isSelected ? 'captionStrong' : 'caption'}
@@ -169,6 +174,8 @@ const styles = StyleSheet.create({
   bar: { width: '54%', maxWidth: 28, borderRadius: radii.sm },
   barReached: { backgroundColor: colors.hero },
   barTracked: { backgroundColor: colors.neutralBar },
+  barCalorie: { backgroundColor: colors.calorieHero },
+  barCalorieSoft: { backgroundColor: '#E7D3A4' },
   barEmpty: { backgroundColor: colors.track, width: '40%' },
   barFuture: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.borderStrong },
   barToday: { borderWidth: 2, borderColor: colors.lime },

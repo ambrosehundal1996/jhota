@@ -1,7 +1,7 @@
 import { parseOptionalCalories } from '@jota/domain';
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import { surfaceFromLaunchSource } from '../../analytics';
+import { analytics, surfaceFromLaunchSource } from '../../analytics';
 import { AppText, Button, Keypad, Screen, SheetHeader, showToast, TextField } from '../../components';
 import { quickAdd, undoLogs } from '../../features/logging/actions';
 import type { LogScreenProps } from '../../navigation/types';
@@ -30,6 +30,7 @@ export function QuickAddScreen({ navigation, route }: LogScreenProps<'QuickAdd'>
       surface: surfaceFromLaunchSource(src),
     });
     if (!log) return;
+    analytics.track('quick_add_completed', { surface: surfaceFromLaunchSource(src) });
     showToast(`Added ${grams}g${isToday ? '' : ` to ${formatShortDay(date)}`}`, { label: 'Undo', onPress: () => undoLogs([log.id]) });
     closeLog(navigation);
   };

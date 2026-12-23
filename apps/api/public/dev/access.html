@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Jota · access groups</title>
+  <style>
+    :root {
+      --forest: #103b2d;
+      --cream: #f7f8f3;
+      --lime: #b7ec92;
+      --ink: #16382c;
+      --muted: rgba(16, 59, 45, 0.58);
+      --line: rgba(16, 59, 45, 0.12);
+      --card: #fff;
+      --danger: #8a1f1f;
+      --blue: #2c5fa8;
+      --blue-bg: rgba(44, 95, 168, 0.1);
+      --green-bg: rgba(66, 140, 74, 0.14);
+      --green: #2d6a33;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--cream);
+    }
+    main { max-width: 980px; margin: 0 auto; padding: 32px 20px 96px; }
+    h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.02em; }
+    h2 { font-size: 16px; margin: 28px 0 10px; }
+    .lede { color: var(--muted); margin: 0 0 20px; }
+    input, select, button { font: inherit; color: inherit; }
+    input[type="text"], input[type="password"], input[type="search"], select {
+      border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px;
+      background: var(--card); min-height: 40px;
+    }
+    button {
+      border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px;
+      background: var(--card); cursor: pointer; min-height: 40px;
+    }
+    button.primary { background: var(--forest); color: var(--cream); border-color: var(--forest); }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .grow { flex: 1; min-width: 180px; }
+    .hint { font-size: 12px; color: var(--muted); }
+    .status { min-height: 1.4em; font-size: 13px; color: var(--muted); margin: 10px 0; }
+    .status.error { color: var(--danger); }
+    .status.ok { color: var(--green); }
+    .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .group {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .group .name { font-weight: 650; }
+    .group .meta { font-size: 13px; color: var(--muted); }
+    .pill {
+      display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px;
+      padding: 2px 10px; white-space: nowrap;
+    }
+    .pill.free { background: var(--green-bg); color: var(--green); }
+    .pill.paywall { background: var(--blue-bg); color: var(--blue); }
+    .pill.neutral { background: rgba(16, 59, 45, 0.07); color: var(--muted); }
+    details.new-group { margin-top: 10px; }
+    details.new-group summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+    details.new-group form { margin-top: 10px; }
+    .bulk {
+      position: sticky; top: 0; z-index: 2; background: var(--forest); color: var(--cream);
+      border-radius: 12px; padding: 10px 14px; margin: 10px 0;
+    }
+    .bulk select { background: var(--cream); }
+    .bulk button { background: var(--lime); color: var(--forest); border-color: var(--lime); font-weight: 650; }
+    .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { font-size: 12px; font-weight: 600; color: var(--muted); }
+    tr:last-child td { border-bottom: 0; }
+    td .who { font-weight: 600; }
+    td .sub { font-size: 12px; color: var(--muted); }
+    td .uid { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); cursor: copy; border: 0; background: none; padding: 0; min-height: 0; }
+    td select { min-height: 34px; padding: 4px 8px; }
+    .empty { padding: 24px; text-align: center; color: var(--muted); }
+    .check { width: 18px; height: 18px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Access groups</h1>
+    <p class="lede">Choose who sees the paywall. Changes reach the app the next time a user opens or returns to it.</p>
+
+    <div class="row">
+      <input id="key" class="grow" type="password" placeholder="Admin key" autocomplete="off" aria-label="Admin key" />
+      <button id="connect" class="primary" type="button">Load users</button>
+    </div>
+    <p class="hint">The key is the ADMIN_SECRET value from Vercel. It's kept in this tab only.</p>
+    <p class="status" id="status" role="status"></p>
+
+    <section id="app" hidden>
+      <h2>Groups</h2>
+      <div class="groups" id="groups"></div>
+      <details class="new-group">
+        <summary>New group</summary>
+        <form id="new-group" class="row">
+          <input id="ng-name" class="grow" type="text" placeholder="Beta testers" aria-label="Group name" maxlength="60" required />
+          <input id="ng-id" type="text" placeholder="beta_testers" aria-label="Group id" pattern="[a-z0-9_]{2,40}" maxlength="40" required />
+          <label class="row"><input id="ng-free" type="checkbox" class="check" checked /> Free access</label>
+          <button class="primary" type="submit">Create group</button>
+        </form>
+      </details>
+
+      <h2>Users</h2>
+      <div class="row">
+        <input id="q" class="grow" type="search" placeholder="Search name, email, or user id" aria-label="Search users" />
+        <select id="filter-group" aria-label="Filter by group"></select>
+        <label class="row hint"><input id="all" type="checkbox" class="check" /> Include unfinished onboarding</label>
+      </div>
+
+      <div class="bulk row" id="bulk" hidden>
+        <span id="bulk-count" class="grow"></span>
+        <select id="bulk-group" aria-label="Move selected users to group"></select>
+        <button id="bulk-move" type="button">Move</button>
+      </div>
+
+      <div class="table-wrap" style="margin-top: 10px">
+        <table>
+          <thead>
+            <tr>
+              <th><input id="select-all" type="checkbox" class="check" aria-label="Select all users" /></th>
+              <th>User</th>
+              <th>Joined</th>
+              <th>Subscription</th>
+              <th>Group</th>
+            </tr>
+          </thead>
+          <tbody id="users"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="limit-hint"></p>
+    </section>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const KEY_STORE = 'jota-admin-key';
+    const state = { groups: [], users: [], selected: new Set(), limit: 0 };
+    let searchTimer = 0;
+
+    $('key').value = sessionStorage.getItem(KEY_STORE) || '';
+
+    function setStatus(message, tone) {
+      $('status').textContent = message || '';
+      $('status').className = 'status' + (tone ? ' ' + tone : '');
+    }
+
+    async function api(method, params, body) {
+      const key = $('key').value.trim();
+      const url = new URL('/api/dev/access', location.origin);
+      Object.entries(params || {}).forEach(([k, v]) => { if (v) url.searchParams.set(k, v); });
+      const res = await fetch(url, {
+        method,
+        headers: { 'x-admin-key': key, ...(body ? { 'content-type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 404) throw new Error('That admin key didn’t work. Check ADMIN_SECRET in Vercel and try again.');
+      if (!res.ok) throw new Error(data.error?.message || `Request failed (${res.status}). Try again.`);
+      return data;
+    }
+
+    async function load() {
+      const key = $('key').value.trim();
+      if (!key) { setStatus('Enter the admin key to load users.', 'error'); return; }
+      sessionStorage.setItem(KEY_STORE, key);
+      setStatus('Loading…');
+      try {
+        const data = await api('GET', {
+          q: $('q').value.trim(),
+          group: $('filter-group').value,
+          all: $('all').checked ? '1' : '',
+        });
+        state.groups = data.groups;
+        state.users = data.users;
+        state.limit = data.limit;
+        const visible = new Set(state.users.map(u => u.user_id));
+        state.selected.forEach(id => { if (!visible.has(id)) state.selected.delete(id); });
+        $('app').hidden = false;
+        render();
+        setStatus(`${state.users.length} user${state.users.length === 1 ? '' : 's'} shown.`);
+      } catch (err) {
+        setStatus(err.message, 'error');
+      }
+    }
+
+    function groupLabel(group) {
+      return `${group.name} · ${group.show_paywall ? 'sees paywall' : 'free'}`;
+    }
+
+    function fillGroupSelect(select, { includeAll, value }) {
+      const current = value ?? select.value;
+      select.replaceChildren();
+      if (includeAll) select.append(new Option('All groups', ''));
+      state.groups.forEach(g => select.append(new Option(groupLabel(g), g.id)));
+      if ([...select.options].some(o => o.value === current)) select.value = current;
+    }
+
+    function render() {
+      renderGroups();
+      fillGroupSelect($('filter-group'), { includeAll: true });
+      fillGroupSelect($('bulk-group'), {});
+      renderUsers();
+      renderBulk();
+      $('limit-hint').textContent = state.users.length >= state.limit
+        ? `Showing the newest ${state.limit}. Search to find someone older.`
+        : '';
+    }
+
+    function renderGroups() {
+      const box = $('groups');
+      box.replaceChildren();
+      state.groups.forEach(group => {
+        const card = document.createElement('div');
+        card.className = 'group';
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = group.name;
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = `${group.id} · ${group.member_count} member${group.member_count === 1 ? '' : 's'}`;
+        const pill = document.createElement('span');
+        pill.className = 'pill ' + (group.show_paywall ? 'paywall' : 'free');
+        pill.textContent = group.show_paywall ? 'Sees paywall' : 'Free access';
+        const flip = document.createElement('button');
+        flip.type = 'button';
+        flip.textContent = group.show_paywall ? 'Make free' : 'Show paywall';
+        flip.addEventListener('click', () => flipGroup(group, flip));
+        const top = document.createElement('div');
+        top.className = 'row';
+        top.style.justifyContent = 'space-between';
+        top.append(name, pill);
+        card.append(top, meta, flip);
+        box.append(card);
+      });
+    }
+
+    function subscriptionPill(user) {
+      const pill = document.createElement('span');
+      if (user.subscription_active) {
+        pill.className = 'pill free';
+        pill.textContent = user.subscription_period === 'TRIAL' ? 'Trial' : 'Subscribed';
+      } else if (user.subscription_expires_at) {
+        pill.className = 'pill neutral';
+        pill.textContent = 'Expired';
+      } else {
+        pill.className = 'pill neutral';
+        pill.textContent = 'None';
+      }
+      return pill;
+    }
+
+    function renderUsers() {
+      const body = $('users');
+      body.replaceChildren();
+      if (!state.users.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.className = 'empty';
+        td.textContent = 'No users match. Clear the search or include unfinished onboarding.';
+        tr.append(td);
+        body.append(tr);
+        $('select-all').checked = false;
+        return;
+      }
+      state.users.forEach(user => {
+        const tr = document.createElement('tr');
+
+        const tdCheck = document.createElement('td');
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.className = 'check';
+        check.checked = state.selected.has(user.user_id);
+        check.setAttribute('aria-label', `Select ${user.display_name || user.user_id}`);
+        check.addEventListener('change', () => {
+          if (check.checked) state.selected.add(user.user_id); else state.selected.delete(user.user_id);
+          renderBulk();
+        });
+        tdCheck.append(check);
+
+        const tdWho = document.createElement('td');
+        const who = document.createElement('div');
+        who.className = 'who';
+        who.textContent = user.display_name || 'No name';
+        const sub = document.createElement('div');
+        sub.className = 'sub';
+        sub.textContent = user.email || (user.is_anonymous ? 'Anonymous (no Apple sign-in)' : '—');
+        if (!user.onboarding_complete) sub.textContent += ' · onboarding unfinished';
+        const uid = document.createElement('button');
+        uid.type = 'button';
+        uid.className = 'uid';
+        uid.title = 'Copy user id';
+        uid.textContent = user.user_id;
+        uid.addEventListener('click', () => {
+          navigator.clipboard?.writeText(user.user_id).then(() => setStatus('Copied user id.', 'ok'));
+        });
+        tdWho.append(who, sub, uid);
+        if (user.note) {
+          const note = document.createElement('div');
+          note.className = 'sub';
+          note.textContent = `Note: ${user.note}`;
+          tdWho.append(note);
+        }
+
+        const tdJoined = document.createElement('td');
+        tdJoined.textContent = new Date(user.signed_up_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+        const tdSub = document.createElement('td');
+        tdSub.append(subscriptionPill(user));
+
+        const tdGroup = document.createElement('td');
+        const select = document.createElement('select');
+        select.setAttribute('aria-label', `Group for ${user.display_name || user.user_id}`);
+        fillGroupSelect(select, { value: user.group_id });
+        select.addEventListener('change', async () => {
+          const target = select.value;
+          select.disabled = true;
+          try {
+            await assign([user.user_id], target);
+          } catch (err) {
+            select.value = user.group_id;
+            setStatus(err.message, 'error');
+          } finally {
+            select.disabled = false;
+          }
+        });
+        tdGroup.append(select);
+
+        tr.append(tdCheck, tdWho, tdJoined, tdSub, tdGroup);
+        body.append(tr);
+      });
+      $('select-all').checked = state.users.every(u => state.selected.has(u.user_id));
+    }
+
+    function renderBulk() {
+      const n = state.selected.size;
+      $('bulk').hidden = n === 0;
+      $('bulk-count').textContent = `${n} selected`;
+    }
+
+    async function assign(userIds, groupId) {
+      const group = state.groups.find(g => g.id === groupId);
+      await api('POST', null, { action: 'assign', userIds, groupId });
+      setStatus(`Moved ${userIds.length} user${userIds.length === 1 ? '' : 's'} to ${group ? group.name : groupId}.`, 'ok');
+      await load();
+      setStatus(`Moved ${userIds.length} user${userIds.length === 1 ? '' : 's'} to ${group ? group.name : groupId}.`, 'ok');
+    }
+
+    async function flipGroup(group, button) {
+      const next = !group.show_paywall;
+      const verb = next ? 'show the paywall to' : 'give free access to';
+      if (!confirm(`This will ${verb} all ${group.member_count} member(s) of “${group.name}”. Continue?`)) return;
+      button.disabled = true;
+      try {
+        await api('POST', null, { action: 'update_group', groupId: group.id, showPaywall: next });
+        await load();
+        setStatus(`“${group.name}” now ${next ? 'sees the paywall' : 'has free access'}.`, 'ok');
+      } catch (err) {
+        setStatus(err.message, 'error');
+        button.disabled = false;
+      }
+    }
+
+    $('connect').addEventListener('click', load);
+    $('key').addEventListener('keydown', e => { if (e.key === 'Enter') load(); });
+    $('q').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 300); });
+    $('filter-group').addEventListener('change', load);
+    $('all').addEventListener('change', load);
+
+    $('select-all').addEventListener('change', e => {
+      state.users.forEach(u => { if (e.target.checked) state.selected.add(u.user_id); else state.selected.delete(u.user_id); });
+      renderUsers();
+      renderBulk();
+    });
+
+    $('bulk-move').addEventListener('click', async () => {
+      const ids = [...state.selected];
+      const groupId = $('bulk-group').value;
+      if (!ids.length || !groupId) return;
+      if (ids.length > 200) { setStatus('Move up to 200 users at a time.', 'error'); return; }
+      $('bulk-move').disabled = true;
+      try {
+        await assign(ids, groupId);
+        state.selected.clear();
+        renderUsers();
+        renderBulk();
+      } catch (err) {
+        setStatus(err.message, 'error');
+      } finally {
+        $('bulk-move').disabled = false;
+      }
+    });
+
+    $('ng-name').addEventListener('input', () => {
+      if ($('ng-id').dataset.touched) return;
+      $('ng-id').value = $('ng-name').value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+    });
+    $('ng-id').addEventListener('input', () => { $('ng-id').dataset.touched = '1'; });
+
+    $('new-group').addEventListener('submit', async e => {
+      e.preventDefault();
+      try {
+        await api('POST', null, {
+          action: 'create_group',
+          groupId: $('ng-id').value.trim(),
+          name: $('ng-name').value.trim(),
+          showPaywall: !$('ng-free').checked,
+        });
+        const name = $('ng-name').value.trim();
+        $('new-group').reset();
+        delete $('ng-id').dataset.touched;
+        await load();
+        setStatus(`Created “${name}”.`, 'ok');
+      } catch (err) {
+        setStatus(err.message, 'error');
+      }
+    });
+
+    if ($('key').value) load();
+  </script>
+</body>
+</html>

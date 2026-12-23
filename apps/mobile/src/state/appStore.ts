@@ -1,7 +1,16 @@
-import { DEFAULT_REMINDER_PREFERENCES, type GoalChange, type GoalType, type LocalDate, type WeightUnit } from '@jota/domain';
+import {
+  DEFAULT_REMINDER_PREFERENCES,
+  type CalorieTargetChange,
+  type GoalChange,
+  type GoalType,
+  type InsightPayload,
+  type LocalDate,
+  type WeightUnit,
+} from '@jota/domain';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type {
+  AccessGroupSnapshot,
   AiDraft,
   CustomFood,
   DailyOverride,
@@ -50,6 +59,20 @@ export interface AppFlags {
   goalChanges: GoalChange[];
   /** Null until Progress has seeded milestones already earned, so they are not celebrated retroactively. */
   celebratedMilestoneIds: string[] | null;
+  /** Up to two pinned Log again shortcuts, stable order. */
+  pinnedFoodKeys: string[];
+  /** Calorie target changes saved from the day they change. */
+  calorieTargetChanges: CalorieTargetChange[];
+  /** Lock Screen shortcut: camera meal logging or numeric Quick Add. */
+  lockScreenShortcut: 'camera' | 'quick_add';
+  /** Last Overview insight shown, reused until the local day or data version changes. */
+  overviewInsight: {
+    date: LocalDate;
+    dataVersion: string;
+    trackingMode: 'protein' | 'protein_calories';
+    insight: InsightPayload;
+  } | null;
+  recentInsightMessages: string[];
 }
 
 export interface AppData {
@@ -68,6 +91,8 @@ export interface AppData {
   outbox: OutboxItem[];
   lastPulledAt: Partial<Record<SyncedTable, string>>;
   subscription: SubscriptionSnapshot | null;
+  /** Cached so free-group users keep access offline. Null until the first successful sync. */
+  accessGroup: AccessGroupSnapshot | null;
   aiDraft: AiDraft | null;
   flags: AppFlags;
 }
@@ -101,6 +126,7 @@ export const initialAppData = (): AppData => ({
   outbox: [],
   lastPulledAt: {},
   subscription: null,
+  accessGroup: null,
   aiDraft: null,
   flags: {
     notificationPromptShown: false,
@@ -116,13 +142,18 @@ export const initialAppData = (): AppData => ({
     progressInsightWeek: null,
     goalChanges: [],
     celebratedMilestoneIds: null,
+    pinnedFoodKeys: [],
+    calorieTargetChanges: [],
+    lockScreenShortcut: 'camera',
+    overviewInsight: null,
+    recentInsightMessages: [],
   },
 });
 
 export const useAppStore = create<AppData>()(
   persist(initialAppData, {
     name: 'jota-app',
-    version: 11,
+    version: 13,
     storage: createJSONStorage(() => zustandStorage),
     migrate: (persisted, version) => {
       const state = persisted as AppData;
@@ -175,6 +206,19 @@ export const useAppStore = create<AppData>()(
       }
       if (version < 11 && state.profile) {
         state.profile = { ...state.profile, adaptive_range: state.profile.adaptive_range === true };
+      }
+      if (version < 12) {
+        state.accessGroup = state.accessGroup ?? null;
+      }
+      if (version < 13) {
+        state.flags = {
+          ...state.flags,
+          pinnedFoodKeys: state.flags?.pinnedFoodKeys ?? [],
+          calorieTargetChanges: state.flags?.calorieTargetChanges ?? [],
+          lockScreenShortcut: state.flags?.lockScreenShortcut === 'quick_add' ? 'quick_add' : 'camera',
+          overviewInsight: state.flags?.overviewInsight ?? null,
+          recentInsightMessages: state.flags?.recentInsightMessages ?? [],
+        };
       }
       return state;
     },

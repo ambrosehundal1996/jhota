@@ -5,7 +5,8 @@ import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, ListGroup, ListRow, Screen, SectionLabel, SegmentedControl, showToast } from '../../components';
 import { appConfig } from '../../config';
 import { goalTitle } from '../../features/goalTypes';
-import { setAdaptiveRange, setShowCalories, setWeightUnit, updateNotificationPrefs } from '../../features/profile/actions';
+import { setAdaptiveRange, setLockScreenShortcut, setShowCalories, setWeightUnit, updateNotificationPrefs } from '../../features/profile/actions';
+import { releaseFlags } from '../../releaseFlags';
 import { requestPermission, getPermissionStatus, remindersSupported } from '../../services/notifications/reminders';
 import { applySubscriptionStatus, subscriptions } from '../../services/subscriptions';
 import { setState, useAppStore } from '../../state/appStore';
@@ -36,6 +37,7 @@ export function ProfileScreen() {
   const profile = useAppStore(s => s.profile);
   const prefs = useAppStore(s => s.notificationPrefs);
   const subscription = useAppStore(s => s.subscription);
+  const lockScreenShortcut = useAppStore(s => s.flags.lockScreenShortcut ?? 'camera');
   const [busy, setBusy] = useState<string | null>(null);
   const labTaps = useRef({ count: 0, at: 0 });
 
@@ -152,6 +154,22 @@ export function ProfileScreen() {
           title="Show calories"
           subtitle="Log calories on meals, and show a daily total on Today and your widget"
           toggle={{ value: profile.show_calories === true, onChange: setShowCalories }}
+        />
+        <ListRow
+          title="Lock Screen shortcut"
+          subtitle="Choose what the camera button opens"
+          right={
+            <SegmentedControl
+              size="compact"
+              options={[
+                { value: 'camera', label: 'Camera' },
+                { value: 'quick_add', label: 'Quick add' },
+              ]}
+              value={lockScreenShortcut === 'quick_add' ? 'quick_add' : 'camera'}
+              onChange={(value: 'camera' | 'quick_add') => setLockScreenShortcut(value)}
+              accessibilityLabel="Lock Screen shortcut"
+            />
+          }
           last={!remindersSupported}
         />
         {remindersSupported ? (
@@ -184,6 +202,9 @@ export function ProfileScreen() {
 
       <SectionLabel>About</SectionLabel>
       <ListGroup>
+        {releaseFlags.feedbackInProfile ? (
+          <ListRow title="Beta feedback" onPress={() => navigation.navigate('Feedback')} />
+        ) : null}
         <ListRow title="Help & feedback" onPress={() => Linking.openURL(`mailto:${appConfig.supportEmail}?subject=Jota%20feedback`)} />
         <ListRow title="Privacy policy" onPress={() => Linking.openURL(appConfig.privacyUrl)} />
         <ListRow title="Terms of use" onPress={() => Linking.openURL(appConfig.termsUrl)} />

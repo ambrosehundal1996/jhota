@@ -1,14 +1,12 @@
 import {
   displayFoodName,
+  foodContributions,
   mealDistribution,
-  periodStart,
-  proteinMvps,
+  periodWindow,
   weekdayHabit,
   type FoodLog,
   type JourneyPeriod,
   type LocalDate,
-  type MvpSort,
-  type ProteinMvp,
   type RecentFood,
 } from '@jota/domain';
 import { useNavigation } from '@react-navigation/native';
@@ -26,9 +24,13 @@ const PERIODS = [
 ] as const;
 
 const SORTS = [
-  { value: 'contributors', label: 'Top contributors' },
-  { value: 'frequent', label: 'Most frequent' },
+  { value: 'protein', label: 'Protein' },
+  { value: 'frequent', label: 'Frequent' },
+  { value: 'serving', label: 'Per serving' },
+  { value: 'density', label: 'Per 100 kcal' },
 ] as const;
+
+type FoodSort = 'frequent' | 'protein' | 'serving' | 'density';
 
 const MEAL_COLOR: Record<string, string> = {
   breakfast: colors.hero,
@@ -42,6 +44,7 @@ interface Props {
   totals: Readonly<Record<LocalDate, number>>;
   logs: readonly FoodLog[];
   recents: RecentFood[];
+  showCalories: boolean;
 }
 
 function periodOf(value: string): JourneyPeriod {
@@ -56,16 +59,26 @@ function periodLabel(period: JourneyPeriod): string {
   return 'the last 30 days';
 }
 
-export function FoodsPanel({ today, totals, logs, recents }: Props) {
+function foodPeriod(period: JourneyPeriod) {
+  if (period === 7) return 'last_7' as const;
+  if (period === 'all') return 'all_time' as const;
+  return 'last_30' as const;
+}
+
+export function FoodsPanel({ today, totals, logs, recents, showCalories }: Props) {
   const navigation = useNavigation();
   const [period, setPeriod] = useState<JourneyPeriod>(30);
-  const [sort, setSort] = useState<MvpSort>('contributors');
+  const [sort, setSort] = useState<FoodSort>('protein');
   const [all, setAll] = useState(false);
-  const [selected, setSelected] = useState<ProteinMvp | null>(null);
-  const start = periodStart(today, period, totals);
-  const rows = useMemo(() => proteinMvps(logs, start, today, sort), [logs, start, today, sort]);
-  const hero = useMemo(() => proteinMvps(logs, start, today, 'contributors')[0] ?? null, [logs, start, today]);
-  const distribution = useMemo(() => mealDistribution(logs, start, today), [logs, start, today]);
+  const [selected, setSelected] = useState<ReturnType<typeof foodContributions>[number] | null>(null);
+  const firstLogged = Object.keys(totals).sort()[0] ?? null;
+  const window = periodWindow(foodPeriod(period), today, firstLogged);
+  const rows = useMemo(
+    () => foodContributions(logs, { ...window, end: today }, showCalories ? sort : sort === 'density' ? 'protein' : sort),
+    [logs, window, today, sort, showCalories],
+  );
+  const hero = useMemo(() => foodContributions(logs, { ...window, end: today }, 'protein')[0] ?? null, [logs, window, today]);
+  const distribution = useMemo(() => mealDistribution(logs, window.start, today), [logs, window.start, today]);
   const habit = useMemo(
     () => (period === 7 && !distribution?.sentence ? weekdayHabit(totals, today) : null),
     [distribution?.sentence, period, totals, today],
@@ -108,13 +121,19 @@ export function FoodsPanel({ today, totals, logs, recents }: Props) {
 
       {rows.length > 1 ? (
         <View style={styles.section}>
-          <SegmentedControl options={SORTS} value={sort} onChange={setSort} accessibilityLabel="Food ranking" />
+          <SegmentedControl
+            options={showCalories ? SORTS : SORTS.filter(item => item.value !== 'density')}
+            value={sort}
+            onChange={setSort}
+            accessibilityLabel="Food ranking"
+          />
           {preview.map(row => (
             <FoodLine
               key={row.key}
               row={row}
               rank={rows.findIndex(item => item.key === row.key) + 1}
               sort={sort}
+              showCalories={showCalories}
               onPress={() => setSelected(row)}
             />
           ))}
@@ -162,7 +181,7 @@ export function FoodsPanel({ today, totals, logs, recents }: Props) {
 
       <ConfirmSheet
         visible={all}
-        title={sort === 'frequent' ? 'Most frequent' : 'Top contributors'}
+        title="Foods"
         onDismiss={() => setAll(false)}
         actions={[{ label: 'Close', onPress: () => setAll(false), variant: 'secondary' }]}
       >
@@ -173,6 +192,7 @@ export function FoodsPanel({ today, totals, logs, recents }: Props) {
               row={row}
               rank={index + 1}
               sort={sort}
+              showCalories={showCalories}
               onPress={() => {
                 setAll(false);
                 setSelected(row);
@@ -204,13 +224,10 @@ export function FoodsPanel({ today, totals, logs, recents }: Props) {
       >
         {selected ? (
           <View style={styles.detail}>
-            {selected.rawName.trim().toLowerCase() !== selected.name.toLowerCase() ? (
-              <AppText variant="caption" tone="tertiary">
-                Logged as {selected.rawName}
-              </AppText>
-            ) : null}
             <AppText variant="body" tone="secondary">
-              {selected.totalG}g contributed · {selected.times} time{selected.times === 1 ? '' : 's'} logged · {selected.averageG}g average
+              {selected.totalG}g contributed · {selected.times} time{selected.times === 1 ? '' : 's'} logged · {selected.averageG}g per serving
+              {showCalories && selected.averageKcal != null ? ` · ${selected.averageKcal} kcal` : ''}
+              {showCalories && selected.proteinPer100Kcal != null ? ` · ${selected.proteinPer100Kcal}g per 100 kcal` : ''}
             </AppText>
           </View>
         ) : null}
@@ -223,15 +240,33 @@ function FoodLine({
   row,
   rank,
   sort,
+  showCalories,
   onPress,
 }: {
-  row: ProteinMvp;
+  row: ReturnType<typeof foodContributions>[number];
   rank: number;
-  sort: MvpSort;
+  sort: FoodSort;
+  showCalories: boolean;
   onPress: () => void;
 }) {
-  const primary = sort === 'frequent' ? `${row.times} time${row.times === 1 ? '' : 's'}` : `${row.totalG}g`;
-  const secondary = sort === 'frequent' ? `${row.totalG}g` : `${row.times} time${row.times === 1 ? '' : 's'} logged`;
+  const primary =
+    sort === 'frequent'
+      ? `${row.times} time${row.times === 1 ? '' : 's'}`
+      : sort === 'serving'
+        ? `${row.averageG}g`
+        : sort === 'density'
+          ? row.proteinPer100Kcal != null
+            ? `${row.proteinPer100Kcal}g`
+            : '—'
+          : `${row.totalG}g`;
+  const secondary = [
+    `${row.averageG}g`,
+    showCalories && row.averageKcal != null ? `${row.averageKcal} kcal` : null,
+    `${row.times} time${row.times === 1 ? '' : 's'}`,
+    `${Math.round(row.share * 100)}% of protein`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <Pressable
       onPress={onPress}

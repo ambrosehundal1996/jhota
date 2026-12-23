@@ -1,17 +1,23 @@
 import {
   GOAL_DAY_NOTE,
-  TREND_STATS_NOTE,
   goalHistoryNote,
   journeyTrend,
+  calorieDay,
+  lastNDates,
+  nutritionPeriodReport,
   recentMonthGoals,
   recordHighlights,
+  type CalorieTargetForDate,
+  type FoodLog,
   type GoalChange,
   type JourneyPeriod,
   type LocalDate,
+  type NutritionPeriod,
   type PersonalRecords,
   type ProteinRange,
   type RangeForDate,
 } from '@jota/domain';
+import { analytics } from '../../analytics';
 import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -32,10 +38,23 @@ const PERIODS = [
 interface Props {
   today: LocalDate;
   totals: Record<LocalDate, number>;
+  logs: readonly FoodLog[];
   range: ProteinRange;
   rangeForDate: RangeForDate;
+  calorieTargetForDate: CalorieTargetForDate;
+  showCalories: boolean;
   goalChanges: readonly GoalChange[];
   records: PersonalRecords;
+}
+
+const TREND_NOTE =
+  'Averages use completed logged days. Today stays in progress and is left out of the average. Unlogged days are left out. The previous period is the same length just before.';
+
+function nutritionPeriod(period: JourneyPeriod): NutritionPeriod {
+  if (period === 7) return 'last_7';
+  if (period === 90) return 'last_90';
+  if (period === 'all') return 'all_time';
+  return 'last_30';
 }
 
 function periodValue(value: string): JourneyPeriod {
@@ -44,9 +63,20 @@ function periodValue(value: string): JourneyPeriod {
   return 30;
 }
 
-export function TrendsPanel({ today, totals, range, rangeForDate, goalChanges, records }: Props) {
+export function TrendsPanel({
+  today,
+  totals,
+  logs,
+  range,
+  rangeForDate,
+  calorieTargetForDate,
+  showCalories,
+  goalChanges,
+  records,
+}: Props) {
   const navigation = useNavigation();
   const [period, setPeriod] = useState<JourneyPeriod>(30);
+  const [metric, setMetric] = useState<'protein' | 'calories'>('protein');
   const [selected, setSelected] = useState<LocalDate | null>(null);
   const [calendar, setCalendar] = useState(false);
   const [calendarDate, setCalendarDate] = useState(today);
@@ -59,12 +89,46 @@ export function TrendsPanel({ today, totals, range, rangeForDate, goalChanges, r
     () => recentMonthGoals(totals, today, range, rangeForDate),
     [totals, today, range, rangeForDate],
   );
+  const report = useMemo(
+    () =>
+      nutritionPeriodReport({
+        totals,
+        logs,
+        today,
+        range,
+        rangeForDate,
+        showCalories,
+        calorieTargetForDate,
+        period: nutritionPeriod(period),
+      }),
+    [totals, logs, today, range, rangeForDate, showCalories, calorieTargetForDate, period],
+  );
+  const chartMetric = showCalories ? metric : 'protein';
   const highlights = useMemo(
     () => recordHighlights(totals, today, range, rangeForDate),
     [totals, today, range, rangeForDate],
   );
-  const active = trend.points.find(point => point.date === selected) ?? trend.points.filter(point => point.tracked).at(-1) ?? null;
-  const maxMonth = Math.max(1, ...months.map(month => month.goalDays));
+  const caloriePoints = useMemo(() => {
+    const span = period === 'all' ? 90 : period;
+    return lastNDates(today, span).map(date => {
+      const day = calorieDay(logs, date);
+      return {
+        date,
+        total: day.reliable && day.kcal != null ? day.kcal : 0,
+        tracked: day.reliable,
+        loggedDays: day.reliable ? 1 : 0,
+        goalMin: calorieTargetForDate(date) ?? 0,
+        goalMax: calorieTargetForDate(date) ?? 0,
+      };
+    });
+  }, [logs, today, period, calorieTargetForDate]);
+  const chartPoints = chartMetric === 'calories' ? caloriePoints : trend.points;
+  const active =
+    chartPoints.find(point => point.date === selected) ?? chartPoints.filter(point => point.tracked).at(-1) ?? null;
+  const maxMonth = Math.max(
+    1,
+    ...months.map(month => (month.loggedDays ? Math.round((month.goalDays / month.loggedDays) * 100) : 0)),
+  );
   const steady =
     trend.delta.grams !== null &&
     trend.average !== null &&
@@ -78,8 +142,22 @@ export function TrendsPanel({ today, totals, range, rangeForDate, goalChanges, r
       <View style={styles.head}>
         <View style={styles.headCopy}>
           <AppText variant="eyebrow" tone="secondary">
-            Your protein journey
+            {chartMetric === 'calories' ? 'Your calorie journey' : 'Your protein journey'}
           </AppText>
+          {showCalories ? (
+            <SegmentedControl
+              options={[
+                { value: 'protein', label: 'Protein' },
+                { value: 'calories', label: 'Calories' },
+              ]}
+              value={chartMetric}
+              onChange={next => {
+                setMetric(next);
+                analytics.track('progress_metric_switched', { metric: next, surface: 'trends' });
+              }}
+              accessibilityLabel="Trend metric"
+            />
+          ) : null}
           <SegmentedControl
             options={PERIODS}
             value={period === 'all' ? 'all' : String(period)}
@@ -92,8 +170,8 @@ export function TrendsPanel({ today, totals, range, rangeForDate, goalChanges, r
         </View>
         <InfoHint
           label="How trends are calculated"
-          title="Your protein journey"
-          body={`${TREND_STATS_NOTE} ${GOAL_DAY_NOTE} ${goalHistoryNote(goalChanges) ?? ''}`}
+          title="Your journey"
+          body={`${TREND_NOTE} ${GOAL_DAY_NOTE} ${goalHistoryNote(goalChanges) ?? ''}`}
         />
       </View>
 
@@ -104,19 +182,46 @@ export function TrendsPanel({ today, totals, range, rangeForDate, goalChanges, r
       ) : (
         <>
           <View style={styles.average}>
-            {trend.average === null ? (
+            {chartMetric === 'calories' ? (
+              report.calories?.averageKcal == null ? (
+                <AppText variant="display">—</AppText>
+              ) : (
+                <View style={styles.averageValue}>
+                  <CountUpText variant="display" value={report.calories.averageKcal} from={0} />
+                  <AppText variant="h2" tone="tertiary">
+                    kcal
+                  </AppText>
+                </View>
+              )
+            ) : report.protein.averageG === null ? (
               <AppText variant="display">—</AppText>
             ) : (
               <View style={styles.averageValue}>
-                <CountUpText variant="display" value={trend.average} from={0} />
+                <CountUpText variant="display" value={report.protein.averageG} from={0} />
                 <AppText variant="h2" tone="tertiary">
                   g
                 </AppText>
               </View>
             )}
             <AppText variant="body" tone="secondary">
-              Daily average · days you logged{trend.includesToday ? ' · includes today' : ''}
+              {chartMetric === 'calories'
+                ? `Daily average · ${report.calories?.reliableDays ?? 0} fully logged days · today in progress`
+                : `Daily average · ${report.protein.loggedDays} logged days · today in progress`}
             </AppText>
+            {chartMetric === 'calories' && report.calorieDeltaKcal != null ? (
+              <AppText variant="caption" tone="secondary">
+                {report.calorieDeltaKcal === 0
+                  ? 'Same as the previous period'
+                  : `${Math.abs(report.calorieDeltaKcal)} kcal ${report.calorieDeltaKcal > 0 ? 'higher' : 'lower'} than the previous period`}
+              </AppText>
+            ) : null}
+            {chartMetric === 'protein' && report.proteinDeltaG != null ? (
+              <AppText variant="caption" tone="secondary">
+                {report.proteinDeltaG === 0
+                  ? 'Same as the previous period'
+                  : `${Math.abs(report.proteinDeltaG)}g ${report.proteinDeltaG > 0 ? 'higher' : 'lower'} than the previous period`}
+              </AppText>
+            ) : null}
             {trend.aggregation === 'weekly' ? (
               <AppText variant="caption" tone="tertiary">
                 The chart uses weekly averages so a long history stays readable. Empty stretches stay empty.
@@ -124,20 +229,32 @@ export function TrendsPanel({ today, totals, range, rangeForDate, goalChanges, r
             ) : null}
           </View>
 
-          {trend.loggedDays >= 2 ? (
+          {(chartMetric === 'calories' ? caloriePoints.filter(point => point.tracked).length : trend.loggedDays) >= 2 ? (
             <>
-              <TrendChart key={String(period)} points={trend.points} selected={active?.date ?? null} onSelect={setSelected} />
+              <TrendChart
+                key={`${chartMetric}-${String(period)}`}
+                points={chartPoints}
+                selected={active?.date ?? null}
+                onSelect={setSelected}
+                unit={chartMetric === 'calories' ? 'kcal' : 'g'}
+              />
               {active ? (
                 <View style={styles.selected}>
                   <View style={styles.selectedText}>
-                    <AppText variant="bodyStrong">{formatShortDay(active.date)}</AppText>
+                    <AppText variant="bodyStrong">
+                      {active.date === today ? 'Today · In progress' : formatShortDay(active.date)}
+                    </AppText>
                     <AppText variant="caption" tone="secondary">
-                      {active.tracked
-                        ? `${Math.round(active.total)}g${trend.aggregation === 'weekly' ? ' weekly average' : ''} · Goal ${Math.round(active.goalMin)}–${Math.round(active.goalMax)}g`
-                        : 'Nothing logged in this stretch'}
+                      {chartMetric === 'calories'
+                        ? active.tracked
+                          ? `${Math.round(active.total)} kcal${active.goalMin ? ` · Target ${Math.round(active.goalMin)} kcal` : ''}`
+                          : 'Calorie info incomplete or nothing logged'
+                        : active.tracked
+                          ? `${Math.round(active.total)}g${trend.aggregation === 'weekly' ? ' weekly average' : ''} · Goal ${Math.round(active.goalMin)}–${Math.round(active.goalMax)}g`
+                          : 'Nothing logged in this stretch'}
                     </AppText>
                   </View>
-                  {trend.aggregation === 'daily' ? (
+                  {chartMetric === 'calories' || trend.aggregation === 'daily' ? (
                     <Button
                       label="View day"
                       size="small"
@@ -187,14 +304,26 @@ export function TrendsPanel({ today, totals, range, rangeForDate, goalChanges, r
             {months.map(month => (
               <View key={month.id} style={styles.month}>
                 <View style={styles.monthTrack}>
-                  <View style={[styles.monthFill, { height: month.goalDays === 0 ? 0 : `${Math.max(8, (month.goalDays / maxMonth) * 100)}%` }]} />
+                  <View
+                    style={[
+                      styles.monthFill,
+                      {
+                        height:
+                          !month.loggedDays || month.goalDays === 0
+                            ? 0
+                            : `${Math.max(8, ((month.goalDays / month.loggedDays) * 100 * 100) / maxMonth)}%`,
+                      },
+                    ]}
+                  />
                 </View>
-                <AppText variant="captionStrong">{month.goalDays}</AppText>
+                <AppText variant="captionStrong">
+                  {month.loggedDays ? `${Math.round((month.goalDays / month.loggedDays) * 100)}%` : '—'}
+                </AppText>
                 <AppText variant="caption" tone="tertiary">
                   {month.label}
                 </AppText>
                 <AppText variant="caption" tone="tertiary">
-                  {month.loggedDays} logged
+                  {month.goalDays} of {month.loggedDays}
                 </AppText>
               </View>
             ))}

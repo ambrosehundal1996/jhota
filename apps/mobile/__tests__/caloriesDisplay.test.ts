@@ -97,9 +97,9 @@ test('buildWidgetSnapshot sends the three newest named foods and skips quick add
     ),
   });
   expect(buildWidgetSnapshot(now).recents).toEqual([
-    { name: 'Greek yogurt', grams: 25, calories: 120 },
-    { name: 'Chicken thighs', grams: 42, calories: 250 },
-    { name: 'Protein shake', grams: 20, calories: 180 },
+    { name: 'Greek yogurt', grams: 25, calories: null, pinned: false },
+    { name: 'Chicken thighs', grams: 42, calories: null, pinned: false },
+    { name: 'Protein shake', grams: 20, calories: null, pinned: false },
   ]);
 });
 

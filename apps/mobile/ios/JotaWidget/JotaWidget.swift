@@ -531,7 +531,7 @@ private struct LockQuickLogRow: View {
 
   var body: some View {
     HStack(spacing: metrics.itemSpacing) {
-      if showsCalories && !foods.isEmpty {
+      if !foods.isEmpty {
         ForEach(Array(foods.enumerated()), id: \.offset) { _, food in
           Button(intent: LogRecentFoodLiveIntent(name: food.name, grams: food.grams, calories: food.calories)) {
             foodLabel(food)
@@ -583,7 +583,7 @@ private struct LockQuickLogRow: View {
         .font(.system(size: max(10, metrics.buttonFont - 1), weight: .heavy, design: .rounded))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
-      Text("+\(food.grams)g")
+      Text(food.calories != nil && showsCalories ? "\(food.grams)g · \(food.calories!) kcal" : "\(food.grams)g")
         .font(.system(size: max(9, metrics.buttonFont - 2), weight: .semibold, design: .rounded))
         .lineLimit(1)
     }
@@ -609,7 +609,7 @@ private struct LockScreenBanner: View {
     let progress: Double = state.goalMin > 0
       ? min(1, Double(safeTotal) / Double(state.goalMin))
       : (safeTotal > 0 ? 1 : 0)
-    let sublabel = goalHit ? "✓ Goal hit" : "\(state.goalMin)–\(state.goalMax)g"
+    let sublabel = state.total > state.goalMax ? "Above range" : goalHit ? "In range" : "\(state.toGoal)g to range"
     let accessibility = goalHit
       ? "\(safeTotal) grams of protein eaten. Daily goal of \(state.goalMin) to \(state.goalMax) grams hit."
       : "\(safeTotal) grams of protein eaten. Goal \(state.goalMin) to \(state.goalMax) grams."
@@ -651,8 +651,8 @@ private struct LockScreenBanner: View {
       let remaining = max(0, target - safeEaten)
       progress = min(1, Double(safeEaten) / Double(target))
       valueText = isOver ? "+\(grouped(over))" : grouped(remaining)
-      eyebrowText = isOver ? "CAL OVER" : "CAL LEFT"
-      sublabelText = "\(grouped(safeEaten)) of \(grouped(target))"
+      eyebrowText = isOver ? "KCAL OVER" : "KCAL LEFT"
+      sublabelText = state.caloriesComplete == false ? "Incomplete" : "\(grouped(safeEaten)) of \(grouped(target)) kcal"
       accessibility = isOver
         ? "\(over) calories over goal. \(safeEaten) of \(target) calories eaten."
         : "\(remaining) calories remaining. \(safeEaten) of \(target) calories eaten."
@@ -688,14 +688,15 @@ private struct LockScreenBanner: View {
   }
 
   private var camera: some View {
-    Link(destination: link("log/photo", src: "lock_screen")) {
-      Image(systemName: "camera.fill")
+    let quickAdd = state.cameraAction == "quick_add"
+    return Link(destination: link(quickAdd ? "log/quick-add" : "log/photo", src: "lock_screen")) {
+      Image(systemName: quickAdd ? "bolt.fill" : "camera.fill")
         .font(.system(size: metrics.camera * 0.38, weight: .semibold))
         .foregroundStyle(forest)
         .frame(width: metrics.camera, height: metrics.camera)
         .background(Circle().fill(lime))
     }
-    .accessibilityLabel("Snap meal")
+    .accessibilityLabel(quickAdd ? "Quick add" : "Snap meal")
   }
 
   var body: some View {
@@ -714,6 +715,20 @@ private struct LockScreenBanner: View {
           }
         }
         camera
+      }
+      if let confirmation = state.confirmation, !confirmation.isEmpty {
+        HStack {
+          Text("✓ \(confirmation)")
+            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .foregroundStyle(lime)
+          Spacer()
+          Button(intent: UndoLastLogLiveIntent()) {
+            Text("Undo")
+              .font(.system(size: 12, weight: .semibold, design: .rounded))
+              .foregroundStyle(cream)
+          }
+          .buttonStyle(.plain)
+        }
       }
       LockQuickLogRow(
         showsCalories: showsCalories,

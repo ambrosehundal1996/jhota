@@ -20,7 +20,7 @@ import { foodProvider, loggableFromNormalized } from '../../services/foodProvide
 import { useAppStore } from '../../state/appStore';
 import { findFavorite } from '../../state/selectors';
 import type { FoodLog, LoggableFood } from '../../types/models';
-import { colors, spacing } from '../../theme';
+import { spacing } from '../../theme';
 import { formatServing, formatShortDay, trimNumber } from '../../utils/format';
 import { closeLog, useLogContext } from './useLogContext';
 
@@ -84,8 +84,6 @@ function AddFood({ navigation, route }: Pick<LogScreenProps<'FoodDetail'>, 'navi
   const protein = Number(proteinText);
   const parsedCalories = parseOptionalCalories(caloriesText);
   const valid = Number.isFinite(protein) && protein >= 0 && protein <= 500 && (!showCalories || parsedCalories.valid);
-  const calories = food.calories === null ? null : Math.round(food.calories * servings);
-
   const changeServings = (next: number) => {
     setServings(next);
     setProteinEdited(false);
@@ -158,11 +156,6 @@ function AddFood({ navigation, route }: Pick<LogScreenProps<'FoodDetail'>, 'navi
         <AppText variant="body" tone="secondary">
           {servingText(food, servings)}
         </AppText>
-        {!showCalories && calories !== null ? (
-          <AppText variant="caption" tone="tertiary" style={styles.calories}>
-            {calories} kcal
-          </AppText>
-        ) : null}
       </Card>
 
       <View style={styles.field}>
@@ -335,7 +328,6 @@ function EditLog({ logId, navigation }: { logId: string; navigation: LogScreenPr
 
 const styles = StyleSheet.create({
   hero: { marginTop: spacing.xl, alignItems: 'center', paddingVertical: spacing.xl, gap: spacing.xs },
-  calories: { color: colors.textTertiary },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.xl },
   field: { marginTop: spacing.xl },
   attribution: { marginTop: spacing.xl },

@@ -49,6 +49,14 @@ class SharedWidgetStore: NSObject {
     )
   }
 
+  @objc(takePendingUndos:rejecter:)
+  func takePendingUndos(
+    _ resolve: @escaping RCTPromiseResolveBlock,
+    rejecter reject: @escaping RCTPromiseRejectBlock
+  ) {
+    resolve(WidgetQuickAdd.takeUndos())
+  }
+
   @objc(getWidgetStatus:rejecter:)
   func getWidgetStatus(
     _ resolve: @escaping RCTPromiseResolveBlock,

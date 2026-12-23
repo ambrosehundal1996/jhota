@@ -1,0 +1,1792 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JOTA — Paywall Exploration (5 High-Converting iOS Patterns)</title>
+  <style>
+    :root {
+      /* JOTA authentic brand tokens (from apps/mobile/src/theme/tokens.ts) */
+      --bg: #F7F8F3;
+      --surface: #E8EFE9;
+      --surface-raised: #FFFFFF;
+      --surface-pressed: #DCE6DE;
+      --border: #DCE6DE;
+      --border-strong: #C5D4C9;
+      --text: #172B20;
+      --text-secondary: #4A6356;
+      --text-tertiary: #5C7468;
+      --accent: #174B38;
+      --accent-pressed: #103B2D;
+      --accent-tint: #D2E5D9;
+      --accent-border: #8FB8A0;
+
+      --hero: #103B2D;
+      --hero-surface: #1C4D3D;
+      --hero-surface-hi: #235B49;
+      --hero-track: #245445;
+      --lime: #B7EC92;
+      --lime-pressed: #9FD978;
+      --text-on-hero: #F7F8F3;
+      --text-on-hero-muted: #D2E5D9;
+      --cal-hero: #F2C97D;
+      --cal-over-hero: #ECA079;
+
+      /* Playground canvas chrome */
+      --canvas: #ECECE5;
+      --canvas-card: #F8F8F4;
+      --canvas-line: rgba(16, 59, 45, 0.11);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--canvas);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .page {
+      max-width: 1720px;
+      margin: 0 auto;
+      padding: 24px 22px 64px;
+    }
+
+    /* Header + Research Benchmark Summary */
+    .top-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+      gap: 18px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 980px) {
+      .top-grid { grid-template-columns: 1fr; }
+    }
+
+    .intro-card, .bench-card {
+      background: var(--canvas-card);
+      border: 1px solid var(--canvas-line);
+      border-radius: 20px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .eyebrow {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
+    .intro-card h1 {
+      margin: 4px 0 6px;
+      font-size: 26px;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .intro-card p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      max-width: 68ch;
+    }
+
+    .pill-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 2px;
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .bench-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .bench-stat {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .bench-num {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+
+    .bench-lbl {
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .bench-note {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    /* Sticky Controls Bar */
+    .controls-panel {
+      position: sticky;
+      top: 10px;
+      z-index: 30;
+      background: rgba(248, 248, 244, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--canvas-line);
+      border-radius: 18px;
+      padding: 12px 16px;
+      box-shadow: 0 8px 26px rgba(16, 59, 45, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      margin-bottom: 22px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-right: 2px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-raised);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--surface); border-color: var(--accent-border); }
+    .btn:active { transform: scale(0.97); }
+    .btn.active {
+      background: var(--hero);
+      color: var(--text-on-hero);
+      border-color: var(--hero);
+    }
+
+    /* 5-Option Responsive Grid */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 344px));
+      gap: 20px;
+      justify-content: center;
+      align-items: start;
+    }
+
+    .option-col {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .option-header {
+      background: var(--canvas-card);
+      border: 1px solid var(--canvas-line);
+      border-radius: 16px;
+      padding: 13px 15px;
+      min-height: 128px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .option-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .option-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-on-hero);
+      background: var(--hero);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .option-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-tint);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .option-header h3 {
+      margin: 2px 0 0;
+      font-size: 15px;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .option-header p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.42;
+      color: var(--text-secondary);
+    }
+
+    /* iPhone Frame */
+    .iphone {
+      position: relative;
+      width: 100%;
+      background: #141917;
+      border-radius: 46px;
+      padding: 10px;
+      box-shadow:
+        0 22px 46px rgba(16, 59, 45, 0.18),
+        0 4px 12px rgba(16, 59, 45, 0.10),
+        inset 0 0 0 1.5px rgba(255, 255, 255, 0.14);
+    }
+
+    .iphone-screen {
+      background: var(--bg);
+      border-radius: 37px;
+      overflow: hidden;
+      height: 700px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .iphone-screen.dark-shell {
+      background: var(--hero);
+      color: var(--text-on-hero);
+    }
+
+    /* Status Bar + Dynamic Island */
+    .status-bar {
+      height: 44px;
+      padding: 12px 22px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 4;
+    }
+
+    .status-time {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .dynamic-island {
+      position: absolute;
+      left: 50%;
+      top: 10px;
+      transform: translateX(-50%);
+      width: 90px;
+      height: 23px;
+      background: #0C0F0E;
+      border-radius: 999px;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Shared Paywall Interior Chrome */
+    .pw-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 18px 10px;
+      display: flex;
+      flex-direction: column;
+      scrollbar-width: none;
+    }
+
+    .pw-body::-webkit-scrollbar { display: none; }
+
+    .pw-top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 26px;
+      margin-bottom: 6px;
+    }
+
+    .wordmark {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .dark-shell .wordmark, .on-dark .wordmark { color: var(--lime); }
+
+    .close-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(23, 43, 32, 0.08);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      transition: opacity 150ms ease;
+    }
+
+    .dark-shell .close-btn, .on-dark .close-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-on-hero-muted);
+    }
+
+    .close-btn.hidden { opacity: 0; pointer-events: none; }
+
+    .pw-footer {
+      flex-shrink: 0;
+      padding: 10px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      position: relative;
+      border-top: 1px solid rgba(16, 59, 45, 0.08);
+      background: var(--bg);
+    }
+
+    .dark-shell .pw-footer {
+      background: var(--hero);
+      border-top-color: rgba(255, 255, 255, 0.09);
+    }
+
+    .reassure-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .dark-shell .reassure-row { color: var(--lime); }
+
+    .cta-btn {
+      appearance: none;
+      width: 100%;
+      border: none;
+      border-radius: 15px;
+      padding: 13px 16px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(16, 59, 45, 0.22);
+      transition: transform 110ms ease, background 140ms ease;
+    }
+
+    .cta-btn:hover { background: var(--accent-pressed); }
+    .cta-btn:active { transform: scale(0.98); }
+
+    .cta-btn.lime {
+      background: var(--lime);
+      color: var(--hero);
+      box-shadow: 0 6px 18px rgba(183, 236, 146, 0.22);
+    }
+
+    .cta-btn.lime:hover { background: var(--lime-pressed); }
+
+    .terms-line {
+      font-size: 10.5px;
+      line-height: 1.35;
+      text-align: center;
+      color: var(--text-tertiary);
+    }
+
+    .dark-shell .terms-line { color: var(--text-on-hero-muted); opacity: 0.8; }
+
+    .legal-links {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      margin-top: 1px;
+    }
+
+    .dark-shell .legal-links { color: var(--text-on-hero-muted); opacity: 0.72; }
+
+    .home-indicator {
+      position: absolute;
+      left: 50%;
+      bottom: 6px;
+      transform: translateX(-50%);
+      width: 104px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(23, 43, 32, 0.22);
+    }
+
+    .dark-shell .home-indicator { background: rgba(247, 248, 243, 0.28); }
+
+    /* Shared Selectable Plan Cards */
+    .plan-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 10px;
+    }
+
+    .plan-box {
+      position: relative;
+      text-align: left;
+      appearance: none;
+      font-family: inherit;
+      background: var(--surface-raised);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 15px;
+      padding: 11px 10px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: border-color 140ms ease, background 140ms ease, transform 100ms ease;
+    }
+
+    .plan-box:active { transform: scale(0.985); }
+
+    .plan-box.selected {
+      border-color: var(--accent);
+      background: #EEF5F0;
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .plan-pill {
+      position: absolute;
+      top: -9px;
+      left: 10px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: var(--hero);
+      color: var(--lime);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .plan-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .plan-price-big {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .plan-price-big span {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .plan-sub {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      line-height: 1.25;
+    }
+
+    /* Stacked Radio Plan Cards */
+    .plan-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 10px;
+    }
+
+    .plan-row {
+      position: relative;
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      background: var(--surface-raised);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 15px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .plan-row.selected {
+      border-color: var(--accent);
+      background: #EEF5F0;
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .dark-shell .plan-row {
+      background: var(--hero-surface);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: var(--text-on-hero);
+    }
+
+    .dark-shell .plan-row.selected {
+      background: var(--hero-surface-hi);
+      border-color: var(--lime);
+      box-shadow: 0 0 0 1px rgba(183, 236, 146, 0.55);
+    }
+
+    .radio {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .plan-row.selected .radio { border-color: var(--accent); }
+    .dark-shell .radio { border-color: rgba(210, 229, 217, 0.45); }
+    .dark-shell .plan-row.selected .radio { border-color: var(--lime); }
+
+    .radio-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+
+    .dark-shell .radio-dot { background: var(--lime); }
+    .plan-row.selected .radio-dot { opacity: 1; }
+
+    .plan-row-mid { flex: 1; min-width: 0; }
+
+    .plan-row-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .save-chip {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--hero);
+      color: var(--lime);
+    }
+
+    .dark-shell .save-chip {
+      background: var(--lime);
+      color: var(--hero);
+    }
+
+    .plan-row-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .dark-shell .plan-row-sub { color: var(--text-on-hero-muted); }
+
+    .plan-row-price {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .plan-row-price strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .plan-row-price span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-tertiary);
+    }
+
+    .dark-shell .plan-row-price span { color: var(--text-on-hero-muted); }
+
+    /* ================= OPTION 1: Trial Timeline ================= */
+    .opt1-title {
+      margin: 2px 0 4px;
+      font-size: 22px;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+    }
+
+    .opt1-sub {
+      margin: 0 0 14px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin: 2px 0 8px;
+    }
+
+    .tl-step {
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 10px;
+      align-items: start;
+      position: relative;
+      padding-bottom: 14px;
+    }
+
+    .tl-step:last-child { padding-bottom: 0; }
+
+    .tl-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+    }
+
+    .tl-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--hero);
+      color: var(--lime);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+
+    .tl-icon.bell { background: #E9F3EC; color: var(--accent); border: 1.5px solid var(--accent-border); }
+    .tl-icon.star { background: var(--surface); color: var(--text-secondary); border: 1.5px solid var(--border-strong); }
+
+    .tl-line {
+      width: 2px;
+      flex: 1;
+      min-height: 24px;
+      background: linear-gradient(to bottom, var(--accent), var(--border-strong));
+      margin-top: 2px;
+    }
+
+    .tl-copy h4 {
+      margin: 2px 0 2px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .tl-copy p {
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.38;
+      color: var(--text-secondary);
+    }
+
+    /* ================= OPTION 2: Personalized Plan Hero ================= */
+    .opt2-hero {
+      background: var(--hero);
+      color: var(--text-on-hero);
+      margin: -4px -18px 12px;
+      padding: 6px 18px 16px;
+      border-bottom-left-radius: 26px;
+      border-bottom-right-radius: 26px;
+    }
+
+    .opt2-eyebrow {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--lime);
+      margin-top: 2px;
+    }
+
+    .opt2-title {
+      margin: 3px 0 10px;
+      font-size: 21px;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+    }
+
+    .opt2-plan-card {
+      background: var(--hero-surface);
+      border: 1px solid rgba(183, 236, 146, 0.22);
+      border-radius: 16px;
+      padding: 11px 12px;
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .opt2-mini-ring {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      display: grid;
+      place-items: center;
+    }
+
+    .opt2-mini-ring-text {
+      position: absolute;
+      text-align: center;
+      line-height: 1.05;
+    }
+
+    .opt2-mini-ring-text strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-on-hero);
+    }
+
+    .opt2-mini-ring-text span {
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--lime);
+    }
+
+    .opt2-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .opt2-stat-line {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-on-hero);
+    }
+
+    .opt2-stat-sub {
+      font-size: 11px;
+      color: var(--text-on-hero-muted);
+      line-height: 1.3;
+    }
+
+    .opt2-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .opt2-chip {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(183, 236, 146, 0.14);
+      color: var(--lime);
+    }
+
+    .opt2-bullets {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 2px 0 6px;
+    }
+
+    .mini-bullet {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .mini-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-tint);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* ================= OPTION 3: Live Lock Screen Showcase ================= */
+    .opt3-title {
+      margin: 2px 0 4px;
+      font-size: 21px;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .opt3-sub {
+      margin: 0 0 11px;
+      font-size: 12px;
+      line-height: 1.38;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .lock-showcase {
+      background: linear-gradient(155deg, #1E2E27 0%, #0D1A15 100%);
+      border-radius: 20px;
+      padding: 12px 11px 11px;
+      box-shadow: 0 12px 24px rgba(16, 59, 45, 0.22);
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .lock-clock {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: rgba(247, 248, 243, 0.88);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .lock-clock span {
+      display: block;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: rgba(210, 229, 217, 0.65);
+      margin-bottom: 2px;
+    }
+
+    .live-banner {
+      background: var(--hero);
+      border-radius: 16px;
+      padding: 10px 10px 9px;
+      border: 1px solid rgba(183, 236, 146, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .live-rings {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      position: relative;
+      padding: 0 18px 0 6px;
+    }
+
+    .live-ring-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .live-ring-sub {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--text-on-hero-muted);
+    }
+
+    .live-cam {
+      position: absolute;
+      right: 0;
+      bottom: 2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--lime);
+      color: var(--hero);
+      display: grid;
+      place-items: center;
+    }
+
+    .live-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .live-pill {
+      background: var(--lime);
+      color: var(--hero);
+      border-radius: 999px;
+      padding: 4px 5px;
+      text-align: center;
+      font-size: 9.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .live-pill.ghost {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-on-hero);
+      border: 1px solid rgba(247, 248, 243, 0.24);
+    }
+
+    .showcase-caption {
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    /* ================= OPTION 4: Free vs Pro Comparison Matrix ================= */
+    .opt4-title {
+      margin: 2px 0 4px;
+      font-size: 20px;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+    }
+
+    .opt4-sub {
+      margin: 0 0 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.38;
+    }
+
+    .matrix-card {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .matrix-head, .matrix-row {
+      display: grid;
+      grid-template-columns: 1fr 48px 54px;
+      align-items: center;
+      padding: 8px 11px;
+      gap: 6px;
+    }
+
+    .matrix-head {
+      background: var(--surface);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
+    .matrix-head .pro-col {
+      background: var(--hero);
+      color: var(--lime);
+      border-radius: 999px;
+      padding: 2px 0;
+      text-align: center;
+    }
+
+    .matrix-row {
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text);
+    }
+
+    .matrix-cell {
+      text-align: center;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .matrix-cell.muted { color: var(--text-tertiary); font-weight: 600; }
+    .matrix-cell.pro { color: var(--accent); }
+
+    /* ================= OPTION 5: Premium Dark Editorial + Social Proof ================= */
+    .opt5-title {
+      margin: 4px 0 6px;
+      font-size: 23px;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+      color: var(--text-on-hero);
+    }
+
+    .opt5-title span { color: var(--lime); }
+
+    .quote-card {
+      background: var(--hero-surface);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin: 6px 0 11px;
+    }
+
+    .stars {
+      color: var(--cal-hero);
+      font-size: 11px;
+      letter-spacing: 1px;
+      margin-bottom: 3px;
+    }
+
+    .quote-text {
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.38;
+      color: var(--text-on-hero);
+    }
+
+    .quote-author {
+      margin-top: 4px;
+      font-size: 10px;
+      color: var(--text-on-hero-muted);
+      opacity: 0.8;
+    }
+
+    .dark-features {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .dark-feat {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      color: var(--text-on-hero);
+    }
+
+    .dark-feat-ic {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: rgba(183, 236, 146, 0.14);
+      color: var(--lime);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Simulated Apple Pay Toast inside phone */
+    .purchase-toast {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 84px;
+      background: rgba(16, 59, 45, 0.96);
+      color: var(--text-on-hero);
+      border: 1px solid rgba(183, 236, 146, 0.35);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 200ms ease;
+      z-index: 20;
+    }
+
+    .purchase-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="top-grid">
+      <div class="intro-card">
+        <div>
+          <div class="eyebrow">JOTA iOS · Paywall Exploration</div>
+          <h1>5 High-Converting Paywall Concepts for JOTA</h1>
+          <p>
+            Grounded in 2025–2026 iOS Health &amp; Fitness subscription data (RevenueCat, Adapty, Superwall, Blinkist, Cal AI, MacroFactor)
+            and tailored to JOTA’s real strengths — Lock Screen Live Activity rings, AI meal photo estimation, and calm forest-green craft.
+            Click plan cards or CTAs inside any phone to test live billing copy.
+          </p>
+        </div>
+        <div class="pill-strip">
+          <span class="meta-pill">Apple-compliant (no rejected trial toggle)</span>
+          <span class="meta-pill">StoreKit localized pricing ready</span>
+          <span class="meta-pill">Works with existing RevenueCat adapter</span>
+        </div>
+      </div>
+
+      <div class="bench-card">
+        <div class="eyebrow">Health &amp; Fitness Benchmarks (2026)</div>
+        <div class="bench-grid tabular">
+          <div class="bench-stat">
+            <div class="bench-num">37.7%</div>
+            <div class="bench-lbl">Median trial→paid (51%+ top quartile)</div>
+          </div>
+          <div class="bench-stat">
+            <div class="bench-num">5×</div>
+            <div class="bench-lbl">Hard paywall + trial vs. freemium conv.</div>
+          </div>
+          <div class="bench-stat">
+            <div class="bench-num">+23%</div>
+            <div class="bench-lbl">Trial lift from 3-step trial timeline</div>
+          </div>
+        </div>
+        <p class="bench-note">
+          <strong>Key rule:</strong> 90% of trials start on Day 0 (onboarding), with a Day 4–7 secondary wave after users feel real habit value.
+          A <strong>7-day trial</strong> hits the sweet spot between trust and activation.
+        </p>
+      </div>
+    </div>
+
+    <!-- Interactive Global Controls -->
+    <section class="controls-panel" aria-label="Paywall playground controls">
+      <div class="control-group">
+        <span class="control-label">Trial State</span>
+        <button class="btn active" data-trial="14">2 Weeks Free</button>
+        <button class="btn" data-trial="7">7-Day Free Trial</button>
+        <button class="btn" data-trial="0">Lapsed / No Trial</button>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Pricing</span>
+        <button class="btn active" data-price="jota">$29.99/yr · $4.99/mo</button>
+        <button class="btn" data-price="mid">$59.99/yr · $11.99/mo</button>
+        <button class="btn" data-price="high">$79.99/yr · $14.99/mo</button>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Gate</span>
+        <button class="btn active" data-gate="hard">Hard Paywall</button>
+        <button class="btn" data-gate="soft">Soft (Dismissible X)</button>
+      </div>
+    </section>
+
+    <!-- 5 iPhone Paywall Previews -->
+    <main class="options-grid">
+      <article class="option-col">
+        <div class="option-header">
+          <div class="option-badge-row">
+            <span class="option-badge">Option 1</span>
+            <span class="option-tag">Highest Trust</span>
+          </div>
+          <h3>Trial Timeline (“How Your Trial Works”)</h3>
+          <p>Blinkist / Lose It! / Strava pattern. Kills the #1 fear (“I’ll forget to cancel”) with Today → Day 5 reminder → Day 7 billing.</p>
+        </div>
+        <div class="iphone"><div class="iphone-screen" data-phone="1"></div></div>
+      </article>
+
+      <article class="option-col">
+        <div class="option-header">
+          <div class="option-badge-row">
+            <span class="option-badge">Option 2</span>
+            <span class="option-tag">Onboarding Climax</span>
+          </div>
+          <h3>Personalized Plan Hero</h3>
+          <p>Cal AI / MacroFactor pattern. Shows the user’s exact calculated 140–170g range &amp; ring inside a forest hero before asking to unlock.</p>
+        </div>
+        <div class="iphone"><div class="iphone-screen" data-phone="2"></div></div>
+      </article>
+
+      <article class="option-col">
+        <div class="option-header">
+          <div class="option-badge-row">
+            <span class="option-badge">Option 3</span>
+            <span class="option-tag">Visual Differentiator</span>
+          </div>
+          <h3>Live Lock Screen Showcase</h3>
+          <p>Puts JOTA’s unique Lock Screen Live Activity rings &amp; 1-tap logging front and center — fits 100% above the fold with zero scroll.</p>
+        </div>
+        <div class="iphone"><div class="iphone-screen" data-phone="3"></div></div>
+      </article>
+
+      <article class="option-col">
+        <div class="option-header">
+          <div class="option-badge-row">
+            <span class="option-badge">Option 4</span>
+            <span class="option-tag">Best for Soft / Gates</span>
+          </div>
+          <h3>Free vs. Pro Comparison Matrix</h3>
+          <p>Crystal-clear value contrast. Ideal if you let users log manually for free and gate Lock Screen widgets + AI photo estimates.</p>
+        </div>
+        <div class="iphone"><div class="iphone-screen" data-phone="4"></div></div>
+      </article>
+
+      <article class="option-col">
+        <div class="option-header">
+          <div class="option-badge-row">
+            <span class="option-badge">Option 5</span>
+            <span class="option-tag">Brand Authority</span>
+          </div>
+          <h3>Dark Forest Editorial + Social Proof</h3>
+          <p>Whoop / Ladder studio polish. Full-bleed JOTA forest green with a real user quote, crisp benefits, and high-contrast lime CTA.</p>
+        </div>
+        <div class="iphone"><div class="iphone-screen dark-shell" data-phone="5"></div></div>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const PRICES = {
+        jota: { annual: 29.99, monthly: 4.99 },
+        mid:  { annual: 59.99, monthly: 11.99 },
+        high: { annual: 79.99, monthly: 14.99 },
+      };
+
+      const state = {
+        trialDays: 14,      // 14 | 7 | 0
+        priceTier: 'jota',  // jota | mid | high
+        gate: 'hard',       // hard | soft
+        selected: { 1: 'annual', 2: 'annual', 3: 'annual', 4: 'annual', 5: 'annual' },
+      };
+
+      const ICONS = {
+        signal: '<svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect x="0" y="6" width="2.4" height="4" rx="0.8"/><rect x="3.8" y="4" width="2.4" height="6" rx="0.8"/><rect x="7.6" y="2" width="2.4" height="8" rx="0.8"/><rect x="11.4" y="0" width="2.4" height="10" rx="0.8"/></svg>',
+        battery: '<svg width="20" height="10" viewBox="0 0 22 11" fill="none"><rect x="0.7" y="0.7" width="18" height="9.6" rx="2.6" stroke="currentColor" stroke-width="1.3"/><rect x="2.5" y="2.5" width="14.4" height="6" rx="1.2" fill="currentColor"/><rect x="19.6" y="3.5" width="1.7" height="4" rx="0.8" fill="currentColor"/></svg>',
+        check: (size = 12) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+        unlock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>',
+        bell: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
+        crown: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20l-2-11-5 5-3-7-3 7-5-5-2 11z"/></svg>',
+        cam: (size = 13) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+        bolt: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+        shield: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>',
+        ring: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9" opacity="0.3"/><path d="M12 3a9 9 0 1 1-6.36 2.64"/></svg>',
+      };
+
+      function pricing() {
+        const p = PRICES[state.priceTier];
+        const perMonth = (p.annual / 12).toFixed(2);
+        const savePct = Math.round((1 - p.annual / (p.monthly * 12)) * 100);
+        return {
+          annual: `$${p.annual.toFixed(2)}`,
+          monthly: `$${p.monthly.toFixed(2)}`,
+          perMonth: `$${perMonth}`,
+          savePct,
+        };
+      }
+
+      function trialInfo(plan) {
+        const pr = pricing();
+        const hasTrial = state.trialDays > 0;
+        const span = state.trialDays === 14 ? '2 weeks' : `${state.trialDays} days`;
+        const ctaSpan = state.trialDays === 14 ? '2-Week' : `${state.trialDays}-Day`;
+        if (hasTrial) {
+          return {
+            hasTrial: true,
+            reassure: 'No payment due now · Cancel anytime',
+            cta: `Start ${ctaSpan} Free Trial`,
+            terms: plan === 'annual'
+              ? `${span} free, then ${pr.annual}/year (${pr.perMonth}/mo). We’ll remind you before it ends. Cancel anytime in Settings.`
+              : `${span} free, then ${pr.monthly}/month. We’ll remind you before it ends. Cancel anytime in Settings.`,
+          };
+        }
+        return {
+          hasTrial: false,
+          reassure: 'Everything you logged is safe · Cancel anytime',
+          cta: plan === 'annual' ? `Subscribe · ${pr.annual}/year` : `Subscribe · ${pr.monthly}/month`,
+          terms: plan === 'annual'
+            ? `${pr.annual}/year (${pr.perMonth}/mo). Renews automatically. Cancel anytime in Settings.`
+            : `${pr.monthly}/month. Renews automatically. Cancel anytime in Settings.`,
+        };
+      }
+
+      function statusBar(dark) {
+        return `
+          <div class="status-bar" style="color:${dark ? '#F7F8F3' : '#172B20'}; background:${dark ? '#103B2D' : '#F7F8F3'};">
+            <span class="status-time tabular">9:41</span>
+            <div class="dynamic-island" aria-hidden="true"></div>
+            <div class="status-icons">${ICONS.signal}${ICONS.battery}</div>
+          </div>
+        `;
+      }
+
+      function topNav(id, dark) {
+        const showX = state.gate === 'soft';
+        return `
+          <div class="pw-top-nav ${dark ? 'on-dark' : ''}">
+            <span class="wordmark">JOTA</span>
+            <button type="button" class="close-btn ${showX ? '' : 'hidden'}" data-dismiss="${id}" aria-label="Close paywall">✕</button>
+          </div>
+        `;
+      }
+
+      function planBoxes2Col(id) {
+        const pr = pricing();
+        const sel = state.selected[id];
+        return `
+          <div class="plan-grid-2 tabular" role="radiogroup" aria-label="Plans">
+            <button type="button" class="plan-box ${sel === 'annual' ? 'selected' : ''}" data-pick="${id}:annual">
+              <span class="plan-pill">Save ${pr.savePct}%</span>
+              <div class="plan-name">Annual</div>
+              <div class="plan-price-big">${pr.perMonth}<span>/mo</span></div>
+              <div class="plan-sub">${state.trialDays > 0 ? `${state.trialDays}d free · ` : ''}${pr.annual}/yr</div>
+            </button>
+            <button type="button" class="plan-box ${sel === 'monthly' ? 'selected' : ''}" data-pick="${id}:monthly">
+              <div class="plan-name">Monthly</div>
+              <div class="plan-price-big">${pr.monthly}<span>/mo</span></div>
+              <div class="plan-sub">Billed monthly</div>
+            </button>
+          </div>
+        `;
+      }
+
+      function planStack(id, badgeText) {
+        const pr = pricing();
+        const sel = state.selected[id];
+        return `
+          <div class="plan-stack tabular" role="radiogroup" aria-label="Plans">
+            <button type="button" class="plan-row ${sel === 'annual' ? 'selected' : ''}" data-pick="${id}:annual">
+              <span class="radio"><span class="radio-dot"></span></span>
+              <div class="plan-row-mid">
+                <div class="plan-row-title">Annual <span class="save-chip">${badgeText || `Save ${pr.savePct}%`}</span></div>
+                <div class="plan-row-sub">${state.trialDays > 0 ? `${state.trialDays} days free, then ` : ''}${pr.annual}/year</div>
+              </div>
+              <div class="plan-row-price">
+                <strong>${pr.perMonth}</strong>
+                <span>per month</span>
+              </div>
+            </button>
+            <button type="button" class="plan-row ${sel === 'monthly' ? 'selected' : ''}" data-pick="${id}:monthly">
+              <span class="radio"><span class="radio-dot"></span></span>
+              <div class="plan-row-mid">
+                <div class="plan-row-title">Monthly</div>
+                <div class="plan-row-sub">Flexible · billed monthly</div>
+              </div>
+              <div class="plan-row-price">
+                <strong>${pr.monthly}</strong>
+                <span>per month</span>
+              </div>
+            </button>
+          </div>
+        `;
+      }
+
+      function footer(id, opts = {}) {
+        const sel = state.selected[id];
+        const info = trialInfo(sel);
+        const ctaText = opts.ctaOverride ? opts.ctaOverride(info) : info.cta;
+        return `
+          <div class="pw-footer">
+            <div class="reassure-row">${ICONS.check(12)} <span>${info.reassure}</span></div>
+            <button type="button" class="cta-btn ${opts.lime ? 'lime' : ''}" data-buy="${id}">${ctaText}</button>
+            <div class="terms-line tabular">${info.terms}</div>
+            <div class="legal-links">
+              <span>Restore purchases</span>
+              <span>Terms</span>
+              <span>Privacy</span>
+            </div>
+            <div class="home-indicator" aria-hidden="true"></div>
+          </div>
+          <div class="purchase-toast" id="toast-${id}"></div>
+        `;
+      }
+
+      // ===== OPTION 1: Trial Timeline =====
+      function renderOpt1() {
+        const d = state.trialDays;
+        const remindDay = d === 7 ? 5 : 2;
+        const headline = d > 0 ? `How your ${d}-day free trial works` : 'Welcome back to JOTA';
+        const sub = d > 0
+          ? 'Build a daily protein habit risk-free. We’ll remind you before anything bills.'
+          : 'Your history and protein range are safe. Subscribe anytime to keep tracking.';
+
+        const timelineHtml = d > 0 ? `
+          <div class="timeline">
+            <div class="tl-step">
+              <div class="tl-rail">
+                <div class="tl-icon">${ICONS.unlock}</div>
+                <div class="tl-line"></div>
+              </div>
+              <div class="tl-copy">
+                <h4>Today — Unlock everything</h4>
+                <p>Lock Screen rings, AI meal photo estimates, and your 140–170g daily target.</p>
+              </div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-rail">
+                <div class="tl-icon bell">${ICONS.bell}</div>
+                <div class="tl-line"></div>
+              </div>
+              <div class="tl-copy">
+                <h4>Day ${remindDay} — Friendly reminder</h4>
+                <p>We’ll send a notification before your trial ends — zero surprise charges.</p>
+              </div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-rail">
+                <div class="tl-icon star">${ICONS.crown}</div>
+              </div>
+              <div class="tl-copy">
+                <h4>Day ${d} — Trial ends</h4>
+                <p>Your plan begins automatically unless you cancel anytime in iOS Settings.</p>
+              </div>
+            </div>
+          </div>
+        ` : `
+          <div class="opt2-bullets" style="margin-top:8px;">
+            <div class="mini-bullet"><span class="mini-check">${ICONS.check(11)}</span> Lock Screen live rings &amp; 1-tap logging</div>
+            <div class="mini-bullet"><span class="mini-check">${ICONS.check(11)}</span> Unlimited AI meal photo estimates</div>
+            <div class="mini-bullet"><span class="mini-check">${ICONS.check(11)}</span> Adaptive daily protein + calorie targets</div>
+            <div class="mini-bullet"><span class="mini-check">${ICONS.check(11)}</span> Weekly streaks &amp; full day history</div>
+          </div>
+        `;
+
+        return `
+          ${statusBar(false)}
+          <div class="pw-body">
+            ${topNav(1, false)}
+            <h2 class="opt1-title">${headline}</h2>
+            <p class="opt1-sub">${sub}</p>
+            ${timelineHtml}
+            ${planBoxes2Col(1)}
+          </div>
+          ${footer(1)}
+        `;
+      }
+
+      // ===== OPTION 2: Personalized Plan Hero =====
+      function renderOpt2() {
+        const d = state.trialDays;
+        return `
+          ${statusBar(true)}
+          <div class="pw-body">
+            <div class="opt2-hero">
+              ${topNav(2, true)}
+              <div class="opt2-eyebrow">Personalized for Ambrose</div>
+              <h2 class="opt2-title">Your daily protein plan is ready</h2>
+              <div class="opt2-plan-card tabular">
+                <div class="opt2-mini-ring">
+                  <svg width="74" height="74" viewBox="0 0 74 74" aria-hidden="true">
+                    <circle cx="37" cy="37" r="30" fill="none" stroke="#245445" stroke-width="7"/>
+                    <circle cx="37" cy="37" r="30" fill="none" stroke="#B7EC92" stroke-width="7" stroke-linecap="round"
+                      stroke-dasharray="188.5" stroke-dashoffset="36" transform="rotate(-90 37 37)"/>
+                  </svg>
+                  <div class="opt2-mini-ring-text">
+                    <strong>140–170g</strong>
+                    <span>DAILY</span>
+                  </div>
+                </div>
+                <div class="opt2-stats">
+                  <div class="opt2-stat-line">Build Muscle · 185 lb</div>
+                  <div class="opt2-stat-sub">Calories optional · 2,200 cal target ready</div>
+                  <div class="opt2-chips">
+                    <span class="opt2-chip">Lock Screen Rings</span>
+                    <span class="opt2-chip">AI Photo Log</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="opt2-bullets">
+              <div class="mini-bullet"><span class="mini-check">${ICONS.check(11)}</span> Log meals in 3 seconds from your Lock Screen</div>
+              <div class="mini-bullet"><span class="mini-check">${ICONS.check(11)}</span> Snap a photo for instant editable protein estimates</div>
+              <div class="mini-bullet"><span class="mini-check">${ICONS.check(11)}</span> Adaptive range adjusts automatically each week</div>
+            </div>
+
+            ${planStack(2, 'Most Popular')}
+          </div>
+          ${footer(2, {
+            ctaOverride: info => (d > 0 && state.selected[2] === 'annual') ? `Unlock My Plan · ${d} Days Free` : info.cta
+          })}
+        `;
+      }
+
+      // ===== OPTION 3: Live Lock Screen Showcase =====
+      function renderOpt3() {
+        return `
+          ${statusBar(false)}
+          <div class="pw-body">
+            ${topNav(3, false)}
+            <h2 class="opt3-title">Log protein without even opening the app</h2>
+            <p class="opt3-sub">Live Lock Screen rings, 1-tap recent foods, and instant AI photo estimates.</p>
+
+            <div class="lock-showcase" aria-label="Lock Screen Live Activity preview">
+              <div class="lock-clock tabular">
+                <span>Thursday, Dec 17</span>
+                9:41
+              </div>
+              <div class="live-banner tabular">
+                <div class="live-rings">
+                  <div class="live-ring-col">
+                    <svg width="56" height="56" viewBox="0 0 56 56">
+                      <circle cx="28" cy="28" r="22" fill="none" stroke="#245445" stroke-width="5.5"/>
+                      <circle cx="28" cy="28" r="22" fill="none" stroke="#B7EC92" stroke-width="5.5" stroke-linecap="round"
+                        stroke-dasharray="138.2" stroke-dashoffset="22" transform="rotate(-90 28 28)"/>
+                      <text x="28" y="29" text-anchor="middle" fill="#F7F8F3" font-size="13" font-weight="800">125g</text>
+                      <text x="28" y="38" text-anchor="middle" fill="#B7EC92" font-size="6.2" font-weight="800">PROTEIN</text>
+                    </svg>
+                    <span class="live-ring-sub">140–170g</span>
+                  </div>
+                  <div class="live-ring-col">
+                    <svg width="56" height="56" viewBox="0 0 56 56">
+                      <circle cx="28" cy="28" r="22" fill="none" stroke="#245445" stroke-width="5.5"/>
+                      <circle cx="28" cy="28" r="22" fill="none" stroke="#F2C97D" stroke-width="5.5" stroke-linecap="round"
+                        stroke-dasharray="138.2" stroke-dashoffset="42" transform="rotate(-90 28 28)"/>
+                      <text x="28" y="29" text-anchor="middle" fill="#F7F8F3" font-size="13" font-weight="800">680</text>
+                      <text x="28" y="38" text-anchor="middle" fill="#F2C97D" font-size="6.2" font-weight="800">CAL LEFT</text>
+                    </svg>
+                    <span class="live-ring-sub">1,520 of 2,200</span>
+                  </div>
+                  <div class="live-cam">${ICONS.cam(12)}</div>
+                </div>
+                <div class="live-pills">
+                  <div class="live-pill">Shake +30g</div>
+                  <div class="live-pill">Bowl +52g</div>
+                  <div class="live-pill ghost">Custom +</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="showcase-caption">★ Live Activity stays pinned on your Lock Screen all day</div>
+
+            ${planBoxes2Col(3)}
+          </div>
+          ${footer(3)}
+        `;
+      }
+
+      // ===== OPTION 4: Free vs Pro Comparison Matrix =====
+      function renderOpt4() {
+        return `
+          ${statusBar(false)}
+          <div class="pw-body">
+            ${topNav(4, false)}
+            <h2 class="opt4-title">Track in 3 seconds, not 3 minutes</h2>
+            <p class="opt4-sub">Upgrade to JOTA Pro for effortless Lock Screen logging and unlimited AI meal scans.</p>
+
+            <div class="matrix-card">
+              <div class="matrix-head">
+                <span>Feature</span>
+                <span style="text-align:center;">Free</span>
+                <span class="pro-col">Pro</span>
+              </div>
+              <div class="matrix-row">
+                <span>Manual protein &amp; calories</span>
+                <span class="matrix-cell muted">✓</span>
+                <span class="matrix-cell pro">✓</span>
+              </div>
+              <div class="matrix-row">
+                <span>Lock Screen live rings &amp; 1-tap</span>
+                <span class="matrix-cell muted">—</span>
+                <span class="matrix-cell pro">✓</span>
+              </div>
+              <div class="matrix-row">
+                <span>AI meal photo estimates</span>
+                <span class="matrix-cell muted">3/wk</span>
+                <span class="matrix-cell pro">Unlimited</span>
+              </div>
+              <div class="matrix-row">
+                <span>Home Screen widgets</span>
+                <span class="matrix-cell muted">—</span>
+                <span class="matrix-cell pro">✓</span>
+              </div>
+              <div class="matrix-row">
+                <span>Adaptive weekly target</span>
+                <span class="matrix-cell muted">—</span>
+                <span class="matrix-cell pro">✓</span>
+              </div>
+            </div>
+
+            ${planStack(4)}
+          </div>
+          ${footer(4)}
+        `;
+      }
+
+      // ===== OPTION 5: Dark Forest Editorial + Social Proof =====
+      function renderOpt5() {
+        return `
+          ${statusBar(true)}
+          <div class="pw-body">
+            ${topNav(5, true)}
+            <h2 class="opt5-title">Hit your protein every day <span>without tracking your entire diet.</span></h2>
+
+            <div class="quote-card">
+              <div class="stars">★★★★★</div>
+              <p class="quote-text">“The Lock Screen ring + 1-tap shake button is genius. First nutrition app I’ve actually stuck with past week two.”</p>
+              <div class="quote-author">Early Beta Member · 19-day streak</div>
+            </div>
+
+            <div class="dark-features">
+              <div class="dark-feat">
+                <span class="dark-feat-ic">${ICONS.ring}</span>
+                <span><strong>Twin Lock Screen rings</strong> for protein &amp; calories</span>
+              </div>
+              <div class="dark-feat">
+                <span class="dark-feat-ic">${ICONS.cam(13)}</span>
+                <span><strong>AI meal camera</strong> with instant editable estimates</span>
+              </div>
+              <div class="dark-feat">
+                <span class="dark-feat-ic">${ICONS.bolt}</span>
+                <span><strong>1-tap recents &amp; streaks</strong> built for consistency</span>
+              </div>
+            </div>
+
+            ${planStack(5, 'Best Value')}
+          </div>
+          ${footer(5, { lime: true })}
+        `;
+      }
+
+      function showToast(id, msg) {
+        const el = document.getElementById(`toast-${id}`);
+        if (!el) return;
+        el.innerHTML = `${ICONS.shield} <span>${msg}</span>`;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function renderAll() {
+        document.querySelector('[data-phone="1"]').innerHTML = renderOpt1();
+        document.querySelector('[data-phone="2"]').innerHTML = renderOpt2();
+        document.querySelector('[data-phone="3"]').innerHTML = renderOpt3();
+        document.querySelector('[data-phone="4"]').innerHTML = renderOpt4();
+        document.querySelector('[data-phone="5"]').innerHTML = renderOpt5();
+
+        // Sync toolbar buttons
+        document.querySelectorAll('[data-trial]').forEach(b => b.classList.toggle('active', Number(b.dataset.trial) === state.trialDays));
+        document.querySelectorAll('[data-price]').forEach(b => b.classList.toggle('active', b.dataset.price === state.priceTier));
+        document.querySelectorAll('[data-gate]').forEach(b => b.classList.toggle('active', b.dataset.gate === state.gate));
+
+        // Bind inside-phone interactions
+        document.querySelectorAll('[data-pick]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [id, plan] = btn.dataset.pick.split(':');
+            state.selected[id] = plan;
+            renderAll();
+          });
+        });
+
+        document.querySelectorAll('[data-buy]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.buy;
+            const plan = state.selected[id];
+            const info = trialInfo(plan);
+            showToast(id, info.hasTrial
+              ? `Apple Pay sheet: ${state.trialDays}d free trial (${plan})`
+              : `Apple Pay sheet: ${plan} subscription`);
+          });
+        });
+
+        document.querySelectorAll('[data-dismiss]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            showToast(btn.dataset.dismiss, 'Soft paywall dismissed → Today screen');
+          });
+        });
+      }
+
+      document.querySelectorAll('[data-trial]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.trialDays = Number(btn.dataset.trial);
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('[data-price]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.priceTier = btn.dataset.price;
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('[data-gate]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.gate = btn.dataset.gate;
+          renderAll();
+        });
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

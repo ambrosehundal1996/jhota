@@ -6,6 +6,7 @@ import { Icon, type IconName } from '../components';
 import { hasAccess } from '../services/subscriptions';
 import { useAppStore } from '../state/appStore';
 import { colors } from '../theme';
+import { releaseFlags } from '../releaseFlags';
 import { DayHistoryScreen } from '../screens/day/DayHistoryScreen';
 import { TodayScreen } from '../screens/today/TodayScreen';
 import { ProgressScreen } from '../screens/progress/ProgressScreen';
@@ -96,7 +97,7 @@ function MainTabs() {
     >
       <Tabs.Screen name="Today" component={TodayScreen} />
       <Tabs.Screen name="Progress" component={ProgressScreen} />
-      <Tabs.Screen name="Feedback" component={FeedbackScreen} />
+      {releaseFlags.feedbackInProfile ? null : <Tabs.Screen name="Feedback" component={FeedbackScreen} />}
       <Tabs.Screen name="Profile" component={ProfileScreen} />
     </Tabs.Navigator>
   );
@@ -111,12 +112,17 @@ export function RootNavigator() {
       {!onboarded ? (
         <Root.Screen name="Onboarding" component={OnboardingNavigator} />
       ) : !entitled ? (
-        <Root.Screen name="Paywall" component={PaywallScreen} options={{ animation: 'fade' }} />
+        <Root.Screen
+          name="Paywall"
+          component={PaywallScreen}
+          options={{ animation: 'fade', contentStyle: { backgroundColor: colors.hero } }}
+        />
       ) : (
         <>
           <Root.Screen name="Main" component={MainTabs} />
           <Root.Screen name="Log" component={LogNavigator} options={{ presentation: 'modal' }} />
           <Root.Screen name="Day" component={DayHistoryScreen} />
+          <Root.Screen name="Feedback" component={FeedbackScreen} />
           <Root.Screen name="ProteinGoal" component={ProteinGoalScreen} />
           <Root.Screen name="BodyWeight" component={BodyWeightScreen} />
           <Root.Screen name="GoalTypeSettings" component={GoalTypeScreen} />

@@ -29,13 +29,29 @@ export function snapshotFromCustomerInfo(info: CustomerInfo, entitlementId = app
 const periodOf = (pkg: PurchasesPackage): PlanPeriod =>
   pkg.packageType === PACKAGE_TYPE.ANNUAL ? 'annual' : pkg.packageType === PACKAGE_TYPE.MONTHLY ? 'monthly' : 'other';
 
-function describeIntro(pkg: PurchasesPackage): string | null {
-  const intro = pkg.product.introPrice;
+export function describeIntroOffer(intro: {
+  price: number;
+  priceString: string;
+  periodUnit: string;
+  periodNumberOfUnits: number;
+  cycles: number;
+} | null | undefined): string | null {
   if (!intro) return null;
   const unit = intro.periodUnit.toLowerCase().replace(/s$/, '');
   const count = intro.periodNumberOfUnits * Math.max(1, intro.cycles);
-  const span = unit === 'week' ? `${count * 7} days` : `${count} ${unit}${count === 1 ? '' : 's'}`;
+  let span: string;
+  if (unit === 'week') {
+    span = count === 1 ? '7 days' : `${count} weeks`;
+  } else if (unit === 'day' && count % 7 === 0 && count >= 14) {
+    span = `${count / 7} weeks`;
+  } else {
+    span = `${count} ${unit}${count === 1 ? '' : 's'}`;
+  }
   return intro.price === 0 ? `${span} free` : `${intro.priceString} for ${span}`;
+}
+
+function describeIntro(pkg: PurchasesPackage): string | null {
+  return describeIntroOffer(pkg.product.introPrice);
 }
 
 export const revenueCatService: SubscriptionService = {
@@ -68,8 +84,9 @@ export const revenueCatService: SubscriptionService = {
       .map<PaywallPackage>(pkg => ({
         id: pkg.identifier,
         period: periodOf(pkg),
-        title: periodOf(pkg) === 'annual' ? 'Yearly' : periodOf(pkg) === 'monthly' ? 'Monthly' : pkg.product.title,
+        title: periodOf(pkg) === 'annual' ? 'Annual' : periodOf(pkg) === 'monthly' ? 'Monthly' : pkg.product.title,
         priceString: pkg.product.priceString,
+        price: typeof pkg.product.price === 'number' ? pkg.product.price : undefined,
         pricePerMonthString: periodOf(pkg) === 'annual' ? pkg.product.pricePerMonthString ?? null : null,
         introOffer: describeIntro(pkg),
       }))

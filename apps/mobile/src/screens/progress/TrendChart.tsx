@@ -17,6 +17,7 @@ interface Props {
   points: JourneyPoint[];
   selected: LocalDate | null;
   onSelect: (date: LocalDate) => void;
+  unit?: 'g' | 'kcal';
 }
 
 function runs(xs: number[], ys: number[], tracked: boolean[], bottom: number): { line: string; area: string } {
@@ -42,7 +43,7 @@ function runs(xs: number[], ys: number[], tracked: boolean[], bottom: number): {
   return { line: line.trim(), area: area.trim() };
 }
 
-export function TrendChart({ points, selected, onSelect }: Props) {
+export function TrendChart({ points, selected, onSelect, unit = 'g' }: Props) {
   const reduceMotion = useReduceMotion();
   const [width, setWidth] = useState(0);
   const lastIndex = useRef<number | null>(null);
@@ -109,10 +110,10 @@ export function TrendChart({ points, selected, onSelect }: Props) {
       onResponderGrant={event => pick(event.nativeEvent.locationX)}
       onResponderMove={event => pick(event.nativeEvent.locationX)}
       accessibilityRole="adjustable"
-      accessibilityLabel="Protein trend chart. Gaps are days you did not log."
+      accessibilityLabel={unit === 'kcal' ? 'Calorie trend chart. Gaps are days without complete calorie info.' : 'Protein trend chart. Gaps are days you did not log.'}
       accessibilityValue={{
         text: selectedPoint
-          ? `${formatShortDay(selectedPoint.date)}, ${selectedPoint.tracked ? `${Math.round(selectedPoint.total)} grams` : 'nothing logged'}`
+          ? `${formatShortDay(selectedPoint.date)}, ${selectedPoint.tracked ? `${Math.round(selectedPoint.total)} ${unit === 'kcal' ? 'kcal' : 'grams'}` : 'nothing logged'}`
           : 'No logged days',
       }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}

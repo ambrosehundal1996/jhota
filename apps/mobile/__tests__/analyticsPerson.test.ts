@@ -145,7 +145,7 @@ test('in-app recent foods distinguish Today screen recents from Log sheet recent
     expect.objectContaining({ source: 'recent', surface: 'app_today_recents' }),
     undefined,
   );
-  expect(analytics.track).toHaveBeenCalledWith('recent_food_logged', { protein_g: 20, surface: 'app_today_recents' });
+  expect(analytics.track).toHaveBeenCalledWith('recent_food_logged', { surface: 'app_today_recents', portion: false });
 
   (analytics.track as jest.Mock).mockClear();
   relogRecent(recent, '2026-10-09', 'app_log_sheet_recents');
@@ -154,7 +154,7 @@ test('in-app recent foods distinguish Today screen recents from Log sheet recent
     expect.objectContaining({ source: 'recent', surface: 'app_log_sheet_recents' }),
     undefined,
   );
-  expect(analytics.track).toHaveBeenCalledWith('recent_food_logged', { protein_g: 20, surface: 'app_log_sheet_recents' });
+  expect(analytics.track).toHaveBeenCalledWith('recent_food_logged', { surface: 'app_log_sheet_recents', portion: false });
 });
 
 test('saving a profile name identifies the PostHog person with name, $name, and display_name', () => {

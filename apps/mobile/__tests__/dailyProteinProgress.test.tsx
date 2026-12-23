@@ -77,12 +77,12 @@ describe('DailyProteinProgress', () => {
     expect(getByTestId('today-total').props.children).toBe(125);
     expect(getByText('Protein consumed today')).toBeTruthy();
     expect(getByText('Your daily range: 140–170g')).toBeTruthy();
-    expect(getByTestId('today-status').props.children).toBe('15g until you reach your goal.');
+    expect(getByTestId('today-status').props.children).toBe('15g to your range');
   });
 
   test('protein + calories mode renders twin rings with remaining calories under goal', async () => {
     const onPressCalorieGoal = jest.fn();
-    const { getByTestId, getByText, queryByText } = await render(
+    const { getByTestId, getByText } = await render(
       <DailyProteinProgress
         total={125}
         range={RANGE}
@@ -104,18 +104,17 @@ describe('DailyProteinProgress', () => {
     expect(getByText('89% protein')).toBeTruthy();
 
     expect(getByTestId('today-calories').props.children).toBe('680');
-    expect(getByTestId('today-calories-unit').props.children).toBe('cal left');
+    expect(getByTestId('today-calories-unit').props.children).toBe('kcal left');
     expect(getByText('CALORIES')).toBeTruthy();
-    expect(getByTestId('today-calories-sub').props.children).toBe('1,520 of 2,200 cal');
-    expect(getByTestId('today-calories-footer').props.children).toBe('69% of cal goal');
-    expect(queryByText(/kcal/i)).toBeNull();
+    expect(getByTestId('today-calories-sub').props.children).toBe('1,520 of 2,200 kcal');
+    expect(getByTestId('today-calories-footer').props.children).toBe('680 kcal remaining');
 
     await fireEvent.press(getByTestId('calorie-twin-card'));
     expect(onPressCalorieGoal).toHaveBeenCalledTimes(1);
   });
 
-  test('over calorie goal shifts to calm coral and shows +X over without harsh red or kcal', async () => {
-    const { getByTestId, queryByText } = await render(
+  test('over calorie goal shifts to calm coral and shows kcal over without harsh red', async () => {
+    const { getByTestId } = await render(
       <DailyProteinProgress
         total={155}
         range={RANGE}
@@ -132,10 +131,9 @@ describe('DailyProteinProgress', () => {
       color: colors.calorieOverHero,
       fontVariant: ['tabular-nums'],
     });
-    expect(getByTestId('today-calories-unit').props.children).toBe('cal over');
-    expect(getByTestId('today-calories-sub').props.children).toBe('2,480 of 2,200 cal');
-    expect(getByTestId('today-calories-footer').props.children).toBe('+280 cal over');
-    expect(queryByText(/kcal/i)).toBeNull();
+    expect(getByTestId('today-calories-unit').props.children).toBe('kcal over');
+    expect(getByTestId('today-calories-sub').props.children).toBe('2,480 of 2,200 kcal');
+    expect(getByTestId('today-calories-footer').props.children).toBe('280 kcal over');
 
     const model = buildCalorieRingModel(2480, 2200);
     expect(model.over).toBe(true);
@@ -144,7 +142,7 @@ describe('DailyProteinProgress', () => {
   });
 
   test('no calorie goal set displays calories eaten today with neutral amber track', async () => {
-    const { getByTestId, queryByText } = await render(
+    const { getByTestId } = await render(
       <DailyProteinProgress
         total={90}
         range={RANGE}
@@ -157,10 +155,9 @@ describe('DailyProteinProgress', () => {
     );
 
     expect(getByTestId('today-calories').props.children).toBe('1,180');
-    expect(getByTestId('today-calories-unit').props.children).toBe('eaten today');
+    expect(getByTestId('today-calories-unit').props.children).toBe('kcal eaten');
     expect(getByTestId('today-calories-sub').props.children).toBe('Set daily goal');
     expect(getByTestId('today-calories-footer').props.children).toBe('No calorie goal');
-    expect(queryByText(/kcal/i)).toBeNull();
 
     expect(buildCalorieRingModel(0, null).progress).toBe(0);
     expect(buildCalorieRingModel(1180, null).ringColor).toBe(colors.calorieHero);
@@ -183,10 +180,10 @@ describe('DailyProteinProgress', () => {
     );
 
     expect(getByText('Targets · Sun 13')).toBeTruthy();
-    expect(getByText('Protein goal hit')).toBeTruthy();
+    expect(getByText('114% protein')).toBeTruthy();
     expect(getByText('total set')).toBeTruthy();
     expect(getByTestId('today-adaptive').props.children).toBe('Target adjusted +10g for training day');
-    expect(getByTestId('today-status').props.children).toBe('You’re in your protein range!');
+    expect(getByTestId('today-status').props.children).toBe('You’re in your protein range');
     expect(getByTestId('today-calories').props.children).toBe('0');
     expect(getByTestId('today-calories-footer').props.children).toBe('On calorie goal');
     expect(getByTestId('today-calories-caption').props.children).toBe('From meals with calorie info');
@@ -206,11 +203,11 @@ describe('DailyProteinProgress', () => {
     }
 
     expect(se.proteinRingSize).toBeLessThan(std.proteinRingSize);
-    expect(std.proteinRingSize).toBeGreaterThanOrEqual(148);
-    expect(std.proteinRingSize).toBeLessThanOrEqual(160);
-    expect(std.calorieRingSize).toBeGreaterThanOrEqual(126);
-    expect(std.calorieRingSize).toBeLessThanOrEqual(138);
-    expect(max.proteinRingSize).toBe(160);
-    expect(max.calorieRingSize).toBe(138);
+    expect(std.proteinRingSize).toBeGreaterThanOrEqual(128);
+    expect(std.proteinRingSize).toBeLessThanOrEqual(142);
+    expect(std.calorieRingSize).toBeGreaterThanOrEqual(110);
+    expect(std.calorieRingSize).toBeLessThanOrEqual(122);
+    expect(max.proteinRingSize).toBe(142);
+    expect(max.calorieRingSize).toBe(122);
   });
 });

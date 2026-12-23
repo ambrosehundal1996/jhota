@@ -30,15 +30,12 @@ function widgetCopy(total: number, min: number, max: number) {
     return { headline: "LET'S GET STARTED", supporting: `0g today · Goal ${min}–${max}g${kcal}`, celebrates: false };
   }
   if (reached && total > max) {
-    return { headline: `${total}g TODAY ✓`, supporting: `Goal ${min}–${max}g${kcal}`, celebrates: true };
+    return { headline: 'ABOVE RANGE', supporting: `Goal ${min}–${max}g${kcal}`, celebrates: true };
   }
   if (reached) {
-    return { headline: 'GOAL HIT ✓', supporting: `${total}g today · Goal ${min}–${max}g${kcal}`, celebrates: true };
+    return { headline: 'IN RANGE ✓', supporting: `${total}g today · Goal ${min}–${max}g${kcal}`, celebrates: true };
   }
-  if (toGoal <= 10) {
-    return { headline: 'ALMOST THERE!', supporting: `${toGoal}g left · ${total}g today · Goal ${min}–${max}g${kcal}`, celebrates: false };
-  }
-  return { headline: `${toGoal}g LEFT`, supporting: `${total}g today · Goal ${min}–${max}g${kcal}`, celebrates: false };
+  return { headline: `${toGoal}g TO RANGE`, supporting: `${total}g today · Goal ${min}–${max}g${kcal}`, celebrates: false };
 }
 
 export function WidgetPreviewScreen({ navigation }: Partial<RootScreenProps<'WidgetPreview'>> = {}) {

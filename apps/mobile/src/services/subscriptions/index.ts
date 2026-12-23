@@ -1,6 +1,7 @@
 import { analytics } from '../../analytics';
 import { getState, setState } from '../../state/appStore';
 import type { SubscriptionSnapshot } from '../../types/models';
+import { syncTrialEndReminder } from '../notifications/reminders';
 import { revenueCatService } from './revenueCat';
 import type { SubscriptionService } from './SubscriptionService';
 
@@ -19,11 +20,16 @@ export function applySubscriptionStatus(next: SubscriptionSnapshot | null): void
   if (previous?.willRenew && next.willRenew === false) {
     analytics.track('subscription_cancelled', { product: next.productIdentifier });
   }
+  void syncTrialEndReminder(next);
 }
 
-/** Entitlement gate. Cached CustomerInfo keeps paying users in the app while offline. */
+/**
+ * Entitlement gate. Free access groups skip the paywall; cached CustomerInfo keeps paying
+ * users in the app while offline.
+ */
 export function hasAccess(state = getState()): boolean {
   if (!subscriptions.isConfigured()) return true;
+  if (state.accessGroup?.showPaywall === false) return true;
   if (__DEV__ && state.flags.devBypassPaywall) return true;
   return !!state.subscription?.isActive;
 }

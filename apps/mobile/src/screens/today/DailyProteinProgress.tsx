@@ -21,6 +21,7 @@ export interface DailyProteinProgressProps {
   onPressCalorieGoal?: () => void;
   caloriesLine?: string | null;
   caloriesCaption?: string | null;
+  caloriesIncomplete?: boolean;
   adaptiveCaption?: string | null;
   dateLabel?: string | null;
 }
@@ -68,8 +69,8 @@ export function computeTwinRingMetrics(screenWidth: number): TwinRingMetrics {
   const colSpan = cardInnerW - colGap;
   const leftInner = colSpan * (1.14 / 2.12) - colPadH * 2;
   const rightInner = colSpan * (0.98 / 2.12) - colPadH * 2;
-  const proteinRingSize = Math.round(Math.max(112, Math.min(160, leftInner - (compact ? 8 : 6))));
-  const calorieRingSize = Math.round(Math.max(96, Math.min(138, rightInner - (compact ? 8 : 4))));
+  const     proteinRingSize = Math.round(Math.max(104, Math.min(142, leftInner - (compact ? 14 : 12))));
+  const calorieRingSize = Math.round(Math.max(90, Math.min(122, rightInner - (compact ? 14 : 10))));
   return {
     compact,
     heroPadH,
@@ -95,7 +96,6 @@ export function buildCalorieRingModel(
     const over = eaten > goal;
     const overAmount = over ? eaten - goal : 0;
     const remaining = over ? 0 : goal - eaten;
-    const pct = Math.round((eaten / goal) * 100);
     const progress = Math.min(1, Math.max(0, eaten / goal));
     const ringColor = over ? colors.calorieOverHero : colors.calorieHero;
     return {
@@ -106,9 +106,9 @@ export function buildCalorieRingModel(
       ringColor,
       valueText: over ? `+${formatWhole(overAmount)}` : formatWhole(remaining),
       valueColor: over ? colors.calorieOverHero : colors.textOnHero,
-      unitText: over ? 'cal over' : 'cal left',
-      subText: `${formatWhole(eaten)} of ${formatWhole(goal)} cal`,
-      footerText: over ? `+${formatWhole(overAmount)} cal over` : remaining === 0 ? 'On calorie goal' : `${pct}% of cal goal`,
+      unitText: over ? 'kcal over' : 'kcal left',
+      subText: `${formatWhole(eaten)} of ${formatWhole(goal)} kcal`,
+      footerText: over ? `${formatWhole(overAmount)} kcal over` : remaining === 0 ? 'On calorie goal' : `${formatWhole(remaining)} kcal remaining`,
       accessibilityLabel: over
         ? `Calories: ${formatWhole(eaten)} of ${formatWhole(goal)} calories, ${formatWhole(overAmount)} calories over goal.`
         : `Calories: ${formatWhole(eaten)} of ${formatWhole(goal)} calories, ${formatWhole(remaining)} calories left.`,
@@ -123,7 +123,7 @@ export function buildCalorieRingModel(
     ringColor: colors.calorieHero,
     valueText: formatWhole(eaten),
     valueColor: colors.textOnHero,
-    unitText: options?.dateLabel ? 'cal logged' : 'eaten today',
+    unitText: options?.dateLabel ? 'kcal logged' : 'kcal eaten',
     subText: options?.hasTapAction ? 'Set daily goal' : 'No goal set',
     footerText: 'No calorie goal',
     accessibilityLabel: `Calories: ${formatWhole(eaten)} calories ${
@@ -148,6 +148,7 @@ function TwinRingsProgress({
   calorieGoal,
   onPressCalorieGoal,
   caloriesCaption,
+  caloriesIncomplete,
   adaptiveCaption,
   dateLabel,
 }: DailyProteinProgressProps) {
@@ -234,12 +235,9 @@ function TwinRingsProgress({
         <AppText variant="eyebrow" tone="onHeroMuted" numberOfLines={1} style={styles.eyebrowLeft}>
           {dateLabel ? `Targets · ${dateLabel}` : 'Daily targets'}
         </AppText>
-        <View style={styles.eyebrowBadge}>
-          {status.reached ? <Icon name="check" size={12} color={colors.lime} strokeWidth={2.6} /> : null}
-          <AppText variant="eyebrow" tone="lime" numberOfLines={1} style={styles.eyebrowRight}>
-            {status.reached ? 'Protein goal hit' : `${status.percentOfGoal}% protein`}
-          </AppText>
-        </View>
+        <AppText variant="eyebrow" tone="lime" numberOfLines={1} style={styles.eyebrowRight}>
+          {status.percentOfGoal}% protein
+        </AppText>
       </View>
 
       <View style={[styles.twinsRow, { gap: metrics.colGap }]}>
@@ -350,7 +348,7 @@ function TwinRingsProgress({
           testID="today-calories-footer"
           style={[styles.footerCalText, cal.over && styles.footerCalOver]}
         >
-          {cal.footerText}
+          {caloriesIncomplete ? 'Calorie info incomplete' : cal.footerText}
         </AppText>
       </View>
 
@@ -505,14 +503,14 @@ function clampLabel(center: number, trackW: number): number {
 const styles = StyleSheet.create({
   /* Protein-only hero */
   wrap: {
-    gap: spacing.md,
+    gap: spacing.sm,
     marginTop: spacing.lg,
     backgroundColor: colors.hero,
     borderRadius: 24,
     paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.lg,
   },
-  numberBlock: { gap: spacing.xs, paddingTop: spacing.xl },
+  numberBlock: { gap: spacing.xs, paddingTop: spacing.lg },
   totalRow: { flexDirection: 'row', alignItems: 'baseline' },
   goal: { marginTop: spacing.xs },
   barBlock: { marginTop: spacing.sm, gap: spacing.sm, paddingHorizontal: MARKER / 2 },
@@ -571,8 +569,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     backgroundColor: colors.hero,
     borderRadius: 24,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
   },
   eyebrowRow: {
     flexDirection: 'row',
@@ -597,8 +595,8 @@ const styles = StyleSheet.create({
   },
   twinCard: {
     borderRadius: 18,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: colors.heroSurface,

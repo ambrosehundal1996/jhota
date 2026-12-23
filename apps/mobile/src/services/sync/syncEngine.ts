@@ -5,6 +5,7 @@ import { enqueueUpsert } from '../../state/outbox';
 import type { OutboxItem, SyncedTable } from '../../types/models';
 import { ensureSession } from '../supabase/auth';
 import { getSupabase } from '../supabase/client';
+import { pullAccessGroup } from './accessGroup';
 import { registerSyncRunner, scheduleSync } from './scheduler';
 
 type CollectionKey = 'logs' | 'overrides' | 'favorites' | 'customFoods' | 'savedMeals' | 'savedMealItems';
@@ -116,6 +117,8 @@ async function pullChanges(userId: string): Promise<void> {
       enqueueUpsert('protein_tracker_profiles', local.id, { ...local });
     }
   }
+
+  await pullAccessGroup(supabase, userId);
 
   const { data: prefs } = await supabase.from('notification_preferences').select('*').eq('user_id', userId).maybeSingle();
   if (prefs && !pendingRowIds('notification_preferences').has(userId)) {

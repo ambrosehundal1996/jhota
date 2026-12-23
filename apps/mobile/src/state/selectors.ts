@@ -4,6 +4,7 @@ import {
   computeTotalsByDate,
   deriveRecentFoods,
   goalStatus,
+  resolveCalorieTarget,
   resolveGoal,
   type LocalDate,
   type ProteinRange,
@@ -62,6 +63,14 @@ export type DaySnapshot = ReturnType<typeof selectDay>;
 
 export function selectTotalsByDate(state: Pick<AppData, 'logs' | 'overrides'>): Record<LocalDate, number> {
   return computeTotalsByDate(Object.values(state.logs), Object.values(state.overrides));
+}
+
+export function selectCalorieTargetForDate(
+  state: Pick<AppData, 'profile'> & Partial<Pick<AppData, 'flags'>>,
+): (date: LocalDate) => number | null {
+  const current = state.profile?.calorie_goal ?? null;
+  const changes = state.flags?.calorieTargetChanges ?? [];
+  return (date: LocalDate) => resolveCalorieTarget(date, changes, current);
 }
 
 export function selectRecents(state: Pick<AppData, 'logs'>, limit = 12) {

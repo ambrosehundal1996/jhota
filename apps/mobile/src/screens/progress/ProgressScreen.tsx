@@ -8,15 +8,20 @@ import {
   pickPrimaryInsight,
   recordedDates,
   selectAchievement,
+  type InsightAction,
+  type InsightPayload,
 } from '@jota/domain';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { analytics } from '../../analytics';
 import { AppText, Chip, Screen, SegmentedControl } from '../../components';
-import { useLogs, useRange, useRangeForDate, useRecents, useTotalsByDate } from '../../hooks/useAppData';
+import { cachedOverviewInsight, localOverviewFacts, refreshOverviewInsight } from '../../features/insights/overviewInsight';
+import { useCalorieTargetForDate, useLogs, useRange, useRangeForDate, useRecents, useTotalsByDate } from '../../hooks/useAppData';
 import { useLocalToday } from '../../hooks/useLocalToday';
 import { useReduceMotion } from '../../hooks/useReduceMotion';
+import { openLog } from '../../navigation/openLog';
+import { releaseFlags } from '../../releaseFlags';
 import { haptic } from '../../services/haptics';
 import { setState, useAppStore } from '../../state/appStore';
 import { spacing } from '../../theme';
@@ -33,6 +38,7 @@ const TABS = [
 type ProgressTab = (typeof TABS)[number]['value'];
 
 export function ProgressScreen() {
+  const navigation = useNavigation();
   const today = useLocalToday();
   const totals = useTotalsByDate();
   const logsById = useLogs();
@@ -43,9 +49,13 @@ export function ProgressScreen() {
   const celebrated = useAppStore(s => s.flags.celebratedMilestoneIds);
   const persistedInsightId = useAppStore(s => s.flags.progressInsightId);
   const persistedInsightWeek = useAppStore(s => s.flags.progressInsightWeek);
+  const showCalories = useAppStore(s => s.profile?.show_calories === true);
+  const calorieTargetForDate = useCalorieTargetForDate();
   const [tab, setTab] = useState<ProgressTab>('overview');
   const [celebrationId, setCelebrationId] = useState<string | null>(null);
+  const [personalized, setPersonalized] = useState<InsightPayload | null>(() => cachedOverviewInsight(today));
   const handled = useRef<string | null>(null);
+  const displayed = useRef<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -64,6 +74,7 @@ export function ProgressScreen() {
   const records = useMemo(() => personalRecords(totals, today, range, rangeForDate), [totals, today, range, rangeForDate]);
   const weekStart = insightWeekStart(today);
   const insights = useMemo(() => buildProteinInsights(logs, totals, range, today), [logs, totals, range, today]);
+  const facts = localOverviewFacts(today).facts;
 
   const celebration = board.completed.find(item => item.id === celebrationId) ?? null;
   const achievement = useMemo(
@@ -124,6 +135,35 @@ export function ProgressScreen() {
     }));
   }, [primaryInsight, persistedInsightId, persistedInsightWeek, weekStart]);
 
+  useEffect(() => {
+    if (!releaseFlags.overviewInsights) return;
+    const cached = cachedOverviewInsight(today);
+    if (cached) setPersonalized(cached);
+    let alive = true;
+    void refreshOverviewInsight(today).then(insight => {
+      if (alive && insight) setPersonalized(insight);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [today, showCalories, totals, logsById]);
+
+  useEffect(() => {
+    if (!personalized || personalized.status !== 'success') return;
+    const key = `${today}:${personalized.message}`;
+    if (displayed.current === key) return;
+    displayed.current = key;
+    analytics.track('ai_insight_displayed', { surface: 'overview', category: personalized.category });
+  }, [personalized, today]);
+
+  const onInsightAction = (action: InsightAction) => {
+    analytics.track('ai_insight_action_selected', { action, surface: 'overview' });
+    if (action === 'view_trends') setTab('trends');
+    else if (action === 'view_foods') setTab('foods');
+    else if (action === 'view_day') navigation.navigate('Day', { date: today });
+    else if (action === 'log_recent_food') openLog(navigation, 'LogHome', { src: 'progress' });
+  };
+
   return (
     <Screen scroll={false} edges={['top']} contentStyle={styles.screen}>
       <View style={styles.top}>
@@ -140,29 +180,38 @@ export function ProgressScreen() {
           <OverviewPanel
             today={today}
             totals={totals}
+            logs={logs}
             range={range}
             rangeForDate={rangeForDate}
+            calorieTargetForDate={calorieTargetForDate}
+            showCalories={showCalories}
             goalChanges={goalChanges ?? []}
             achievement={achievement}
             celebrate={achievement.kind === 'milestone'}
             particles={celebration?.significant === true}
             nextMilestone={board.next}
             insight={primaryInsight}
+            personalized={personalized}
+            insightOnboarding={facts.length === 0}
             recordedDays={recorded}
+            onInsightAction={onInsightAction}
           />
         </View>
         <View style={[styles.pane, tab !== 'trends' && styles.hidden]}>
           <TrendsPanel
             today={today}
             totals={totals}
+            logs={logs}
             range={range}
             rangeForDate={rangeForDate}
+            calorieTargetForDate={calorieTargetForDate}
+            showCalories={showCalories}
             goalChanges={goalChanges ?? []}
             records={records}
           />
         </View>
         <View style={[styles.pane, tab !== 'foods' && styles.hidden]}>
-          <FoodsPanel today={today} totals={totals} logs={logs} recents={recents} />
+          <FoodsPanel today={today} totals={totals} logs={logs} recents={recents} showCalories={showCalories} />
         </View>
       </View>
     </Screen>

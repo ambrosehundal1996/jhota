@@ -29,6 +29,7 @@
 		D67D72831C83927C76414D73 /* WidgetQuickAdd.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECC38EF9614FDF0BFA40EE1E /* WidgetQuickAdd.swift */; };
 		DAAB91B74F4B938FA8291412 /* JotaWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BCFC22A3D20E0960CA2FAD9C /* JotaWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E58C09787DB9CB4C859AFF70 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 17463178D0FE834A238E41AC /* ActivityKit.framework */; };
+		F9B7AC6530DB5CD500E20BB8 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F9B7AC6430DB5CD500E20BB8 /* StoreKit.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -84,6 +85,7 @@
 		EBF07686F2969AC5D6A7642D /* SharedWidgetStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SharedWidgetStore.swift; path = Jota/SharedWidgetStore.swift; sourceTree = "<group>"; };
 		ECC38EF9614FDF0BFA40EE1E /* WidgetQuickAdd.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetQuickAdd.swift; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		F9B7AC6430DB5CD500E20BB8 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -92,6 +94,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0C80B921A6F3F58F76C31292 /* libPods-Jota.a in Frameworks */,
+				F9B7AC6530DB5CD500E20BB8 /* StoreKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -131,6 +134,7 @@
 		2D16E6871FA4F8E400B85C8A /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				F9B7AC6430DB5CD500E20BB8 /* StoreKit.framework */,
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
 				5DCACB8F33CDC322A6C60F78 /* libPods-Jota.a */,
 				E59707C20792AB510A936383 /* iOS */,

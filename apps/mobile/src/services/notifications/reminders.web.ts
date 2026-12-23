@@ -21,4 +21,5 @@ export type PermissionResult = 'granted' | 'denied' | 'not_determined';
 export const getPermissionStatus = async (): Promise<PermissionResult> => 'denied';
 export const requestPermission = async (): Promise<PermissionResult> => 'denied';
 export const syncReminders = async (): Promise<void> => undefined;
+export const syncTrialEndReminder = async (): Promise<boolean> => false;
 export const reportDeliveredReminders = async (): Promise<void> => undefined;

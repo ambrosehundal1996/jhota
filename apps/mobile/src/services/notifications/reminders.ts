@@ -98,6 +98,62 @@ async function runSync(): Promise<void> {
   }
 }
 
+const TRIAL_REMINDER_ID = 'trial_ending_reminder';
+const TWO_DAYS_MS = 48 * 60 * 60 * 1000;
+
+/**
+ * Schedules a local notification 2 days before a free trial expires, or cancels it
+ * if the user is no longer in an auto-renewing trial.
+ */
+export async function syncTrialEndReminder(
+  subscription: { isActive: boolean; isTrial: boolean; willRenew: boolean | null; expiresAt: string | null } | null,
+  options?: { requestIfUndetermined?: boolean },
+): Promise<boolean> {
+  try {
+    if (!subscription?.isActive || !subscription.isTrial || subscription.willRenew === false || !subscription.expiresAt) {
+      await notifee.cancelTriggerNotification(TRIAL_REMINDER_ID);
+      return false;
+    }
+    const expiresMs = Date.parse(subscription.expiresAt);
+    if (!Number.isFinite(expiresMs)) return false;
+
+    let perm = await getPermissionStatus();
+    if (perm === 'not_determined' && options?.requestIfUndetermined) {
+      perm = await requestPermission();
+    }
+    if (perm !== 'granted') return false;
+
+    const nowMs = Date.now();
+    const target = new Date(expiresMs - TWO_DAYS_MS);
+    target.setHours(10, 0, 0, 0);
+    // If 10 AM two days prior has already passed, fire 24h before expiry (as long as it's still in the future).
+    let fireMs = target.getTime();
+    if (fireMs <= nowMs + 60_000) {
+      fireMs = expiresMs - 24 * 60 * 60 * 1000;
+    }
+    if (fireMs <= nowMs + 60_000) {
+      await notifee.cancelTriggerNotification(TRIAL_REMINDER_ID);
+      return false;
+    }
+
+    await notifee.cancelTriggerNotification(TRIAL_REMINDER_ID);
+    await notifee.createTriggerNotification(
+      {
+        id: TRIAL_REMINDER_ID,
+        title: 'Your Jota free trial ends in 2 days',
+        body: 'Keep tracking your protein, or cancel anytime in iOS Settings before your plan begins.',
+        data: { link: 'jota://profile', kind: 'trial_reminder' },
+        ios: { sound: 'default', interruptionLevel: 'active' },
+      },
+      { type: TriggerType.TIMESTAMP, timestamp: fireMs },
+    );
+    return true;
+  } catch (error) {
+    if (__DEV__) console.warn('[reminders] trial reminder sync failed', error);
+    return false;
+  }
+}
+
 /** Reports reminders iOS delivered while the app was closed (zero_log_reminder_sent). */
 export async function reportDeliveredReminders(): Promise<void> {
   try {

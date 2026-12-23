@@ -154,6 +154,13 @@ export interface SubscriptionSnapshot {
   checkedAt: string;
 }
 
+/** Server-managed access group. `showPaywall: false` grants full access without a subscription. */
+export interface AccessGroupSnapshot {
+  groupId: string;
+  showPaywall: boolean;
+  checkedAt: string;
+}
+
 export interface AiDraftItem {
   key: string;
   name: string;

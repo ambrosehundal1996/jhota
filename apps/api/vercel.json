@@ -6,6 +6,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/ai/analyze-photo.ts": { "maxDuration": 60 },
+    "api/ai/insight.ts": { "maxDuration": 30 },
     "api/**/*.ts": { "maxDuration": 15 }
   },
   "rewrites": [
@@ -13,7 +14,8 @@
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },
     { "source": "/delete-account", "destination": "/delete-account.html" },
-    { "source": "/dev/search", "destination": "/dev/search.html" }
+    { "source": "/dev/search", "destination": "/dev/search.html" },
+    { "source": "/dev/access", "destination": "/dev/access.html" }
   ],
   "headers": [
     {

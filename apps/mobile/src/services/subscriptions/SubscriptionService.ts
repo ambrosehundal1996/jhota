@@ -6,11 +6,13 @@ export interface PaywallPackage {
   id: string;
   period: PlanPeriod;
   title: string;
-  /** Localized store price, e.g. "$59.99". Never hard-coded. */
+  /** Localized store price, e.g. "$29.99". Never hard-coded. */
   priceString: string;
-  /** e.g. "$4.99/mo" for annual plans when derivable. */
+  /** Raw numeric store price in the user's currency, for computing annual savings %. */
+  price?: number;
+  /** e.g. "$2.50/mo" for annual plans when derivable. */
   pricePerMonthString: string | null;
-  /** e.g. "7 days free" from the store's introductory offer. */
+  /** e.g. "2 weeks free" from the store's introductory offer. */
   introOffer: string | null;
 }
 
